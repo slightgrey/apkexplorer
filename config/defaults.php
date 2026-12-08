@@ -14,6 +14,7 @@ return [
 		'subtitle'        => 'Android apps by Vince',
 		'github_url'      => '',
 		'window_dots'     => true,
+		'color_mode'      => 'system',
 		'tagline'         => '',
 		'seo_description' => '',
 		'share_image'     => 0,

@@ -7,14 +7,23 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 const KEY = 'apkx-theme';
 const ThemeContext = createContext({ mode: 'system', resolved: 'light', setMode() {} });
 
+const MODES = ['system', 'light', 'dark'];
+
 const media = () => window.matchMedia('(prefers-color-scheme: dark)');
 
+/** The site default (Theme Settings → General → Default colour mode), left on <html> by inc/Assets.php. */
+function siteDefault() {
+  const v = document.documentElement.getAttribute('data-apkx-color-mode');
+  return MODES.includes(v) ? v : 'system';
+}
+
+/** The visitor's saved choice, else the site default. */
 function read() {
   try {
     const v = localStorage.getItem(KEY);
-    return v === 'light' || v === 'dark' ? v : 'system';
+    return MODES.includes(v) ? v : siteDefault();
   } catch {
-    return 'system';
+    return siteDefault();
   }
 }
 
@@ -39,8 +48,8 @@ export function ThemeProvider({ children }) {
   const setMode = useCallback((next) => {
     setModeState(next);
     try {
-      if (next === 'system') localStorage.removeItem(KEY);
-      else localStorage.setItem(KEY, next);
+      // "system" is saved too: it is a real choice when the site default is Light or Dark.
+      localStorage.setItem(KEY, next);
     } catch {
       // Private mode: the choice lasts for this visit only.
     }

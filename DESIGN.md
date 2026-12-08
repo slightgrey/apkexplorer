@@ -362,7 +362,7 @@ Tailwind v4 with shadcn's v4 theming: full colour values in CSS variables, mappe
   - Hover and selection: 150ms.
   - Route change: the main pane fades and shifts 4px over 150ms.
   - Respect `prefers-reduced-motion`.
-- **Default theme**: follows the system preference. Dark mode should look like a native dark explorer.
+- **Default theme**: Theme Settings → General → **Default colour mode** (System, Light or Dark; default System, which follows the device). A visitor's own choice from the title-bar menu (System included) is saved in `localStorage` and wins over the site default. Dark mode should look like a native dark explorer.
 - **Contrast**: every text/background pair is at least 4.5:1 (3:1 for large text and icons that carry meaning). Re-check if the tokens change.
 
 ---

@@ -16,7 +16,7 @@ A WordPress theme for publishing Android apps (APKs), laid out like a desktop fi
   <img src="docs/screenshots/mobile-app.png" alt="An app page on a phone" width="260">
 </p>
 
-The colour mode follows the visitor's device (System) until they pick Light or Dark from the title bar.
+The colour mode follows the visitor's device (System) until they pick Light or Dark from the title bar. You can change the site default under **Theme Settings → General → Default colour mode**.
 
 *Screenshots show the [sample content](#sample-content).*
 

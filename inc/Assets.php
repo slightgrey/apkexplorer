@@ -221,8 +221,15 @@ final class Assets {
 	 * Theme class before paint (no flash), no-js → js, refresh preamble (dev), fonts and preloads.
 	 */
 	public function head_early(): void {
-		// DESIGN.md §6: the saved light/dark/system choice is applied before the first paint.
-		echo "<script>(function(d){d.classList.replace('no-js','js');try{var t=localStorage.getItem('apkx-theme')||'system';if(t==='dark'||(t==='system'&&matchMedia('(prefers-color-scheme: dark)').matches)){d.classList.add('dark')}}catch(e){}})(document.documentElement);</script>\n";
+		// DESIGN.md §6: the visitor's saved light/dark/system choice, else the site default
+		// (General → Default colour mode), is applied before the first paint. The default is
+		// also left on <html> for src/hooks/useTheme.jsx.
+		$mode = (string) Settings::get( 'general.color_mode' );
+		$mode = in_array( $mode, [ 'system', 'light', 'dark' ], true ) ? $mode : 'system';
+		printf( // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed script; the value is whitelisted and JSON-encoded.
+			"<script>(function(d,f){d.classList.replace('no-js','js');d.setAttribute('data-apkx-color-mode',f);var t=f;try{var s=localStorage.getItem('apkx-theme');if(s==='light'||s==='dark'||s==='system'){t=s}}catch(e){}if(t==='dark'||(t==='system'&&matchMedia('(prefers-color-scheme: dark)').matches)){d.classList.add('dark')}})(document.documentElement,%s);</script>\n",
+			wp_json_encode( $mode )
+		);
 
 		$dev = self::dev_origin();
 		if ( $dev ) {

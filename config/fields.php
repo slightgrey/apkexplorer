@@ -83,6 +83,18 @@ return [
 				'group' => 'brand',
 			],
 			[
+				'key'     => 'color_mode',
+				'type'    => 'select',
+				'label'   => 'Default colour mode',
+				'help'    => 'What visitors see until they pick Light, Dark or System from the title-bar menu (their choice is remembered). System follows their device setting.',
+				'group'   => 'brand',
+				'choices' => [
+					'system' => 'System (follow the device)',
+					'light'  => 'Light',
+					'dark'   => 'Dark',
+				],
+			],
+			[
 				'key'   => 'tagline',
 				'type'  => 'text',
 				'label' => 'Tagline',
