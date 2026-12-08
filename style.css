@@ -1,0 +1,14 @@
+/*
+Theme Name: APK Explorer
+Theme URI: https://android.vincelayte.me/
+Author: Vincent Layte
+Author URI: https://vincelayte.me/
+Description: A file-explorer style catalogue of Android apps. Folders are categories, apps are .apk files, and each app opens as a Properties window. The front end and the Theme Settings admin are React apps (React Router, Tailwind v4, shadcn/ui, Vite); PHP serves data, SEO tags, downloads and the REST API. No plugins required.
+Version: 1.0.0
+Update URI: https://github.com/slightgrey/apkexplorer
+Requires at least: 6.6
+Requires PHP: 8.1
+Text Domain: apkexplorer
+License: GNU General Public License v2 or later
+License URI: https://www.gnu.org/licenses/gpl-2.0.html
+*/

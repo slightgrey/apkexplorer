@@ -1,0 +1,16 @@
+/node_modules/
+/vendor/
+/dist/
+/hot
+.DS_Store
+Thumbs.db
+*.log
+.phpcs-cache
+
+# Release zips (npm run bundle writes them to releases/)
+/releases/
+*.zip
+
+# AI assistant notes (kept locally, not in the repo)
+CLAUDE.md
+.claude/

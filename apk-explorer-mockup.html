@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>APK Explorer — design mockup</title>
+<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style type="text/tailwindcss">
+  @custom-variant dark (&:where(.dark, .dark *));
+  @theme {
+    --font-sans: Inter, system-ui, sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, monospace;
+    --color-bg: hsl(var(--background)); --color-fg: hsl(var(--foreground));
+    --color-muted: hsl(var(--muted)); --color-mutedfg: hsl(var(--muted-foreground));
+    --color-border: hsl(var(--border)); --color-primary: hsl(var(--primary));
+    --color-primaryfg: hsl(var(--primary-foreground)); --color-accent: hsl(var(--accent));
+    --color-pane: hsl(var(--pane)); --color-folder: hsl(var(--folder)); --color-card: hsl(var(--card));
+  }
+  :root{--background:0 0% 100%;--foreground:240 10% 4%;--muted:240 5% 96%;--muted-foreground:240 4% 46%;--card:0 0% 100%;--border:240 6% 90%;--primary:152 62% 38%;--primary-foreground:0 0% 100%;--accent:240 5% 94%;--pane:240 5% 98%;--folder:43 96% 56%}
+  .dark{--background:240 10% 5%;--foreground:0 0% 96%;--muted:240 5% 12%;--muted-foreground:240 5% 62%;--card:240 8% 8%;--border:240 4% 16%;--primary:152 58% 48%;--primary-foreground:240 10% 4%;--accent:240 4% 14%;--pane:240 8% 7%;--folder:43 90% 52%}
+  body{font-family:var(--font-sans)}
+  .tile[aria-selected=true]{background:hsl(var(--primary)/.1);border-color:hsl(var(--primary)/.4)}
+  .row[aria-selected=true]{background:hsl(var(--primary)/.1)}
+</style>
+</head>
+<body class="dark bg-bg text-fg text-sm antialiased">
+
+<!-- toggle between explorer and properties for the mockup -->
+<div class="fixed bottom-12 right-4 z-50 flex gap-1 rounded-lg border border-border bg-card p-1 shadow-lg text-xs">
+  <button onclick="show('explorer')" class="px-2 py-1 rounded hover:bg-accent">Explorer view</button>
+  <button onclick="show('props')" class="px-2 py-1 rounded hover:bg-accent">App page</button>
+  <button onclick="document.body.classList.toggle('dark')" class="px-2 py-1 rounded hover:bg-accent">Light/Dark</button>
+</div>
+
+<div class="h-dvh flex flex-col">
+  <!-- TITLE BAR -->
+  <header class="h-12 shrink-0 flex items-center gap-3 border-b border-border px-4">
+    <div class="flex gap-1.5"><span class="size-3 rounded-full bg-red-400/80"></span><span class="size-3 rounded-full bg-amber-400/80"></span><span class="size-3 rounded-full bg-emerald-400/80"></span></div>
+    <div class="flex items-center gap-2 ml-2">
+      <div class="size-7 rounded-lg bg-primary text-primaryfg grid place-items-center font-mono text-[10px] font-bold">APK</div>
+      <span class="font-semibold">APK Explorer</span><span class="text-mutedfg hidden sm:inline">— Android apps by Vince</span>
+    </div>
+    <div class="ml-auto flex items-center gap-1 text-mutedfg">
+      <button class="size-8 grid place-items-center rounded-md hover:bg-accent" title="Theme">☾</button>
+      <button class="size-8 grid place-items-center rounded-md hover:bg-accent" title="GitHub">⌥</button>
+    </div>
+  </header>
+
+  <!-- TOOLBAR -->
+  <div class="h-12 shrink-0 flex items-center gap-2 border-b border-border px-3">
+    <div class="flex text-mutedfg">
+      <button class="size-8 grid place-items-center rounded-md hover:bg-accent">←</button>
+      <button class="size-8 grid place-items-center rounded-md hover:bg-accent opacity-40">→</button>
+      <button class="size-8 grid place-items-center rounded-md hover:bg-accent">↑</button>
+    </div>
+    <div id="crumbs" class="flex-1 h-9 flex items-center gap-1.5 rounded-md border border-border bg-muted/40 px-3 font-mono text-xs overflow-hidden">
+      <span class="text-mutedfg">🖥</span><a class="hover:underline">This Device</a><span class="text-mutedfg">›</span><a class="hover:underline">Games</a>
+    </div>
+    <button class="h-9 hidden md:flex items-center gap-2 rounded-md border border-border px-3 text-mutedfg w-56 hover:bg-accent">🔍 <span>Search apps…</span><kbd class="ml-auto font-mono text-[10px] border border-border rounded px-1">⌘K</kbd></button>
+    <button class="h-9 hidden md:flex items-center gap-1 rounded-md px-2 text-mutedfg hover:bg-accent">Sort: Name ▾</button>
+    <div class="flex rounded-md border border-border p-0.5">
+      <button id="vgrid" onclick="setView('grid')" class="size-8 grid place-items-center rounded bg-accent">▦</button>
+      <button id="vlist" onclick="setView('list')" class="size-8 grid place-items-center rounded text-mutedfg">☰</button>
+    </div>
+  </div>
+
+  <div class="flex-1 flex min-h-0">
+    <!-- SIDEBAR -->
+    <aside class="w-60 shrink-0 border-r border-border bg-pane overflow-y-auto p-2 hidden md:block">
+      <p class="px-2 pt-2 pb-1 text-[11px] uppercase tracking-wider text-mutedfg">Quick access</p>
+      <a class="flex items-center gap-2 h-8 px-2 rounded-md hover:bg-accent">★ <span>Recent</span></a>
+      <a class="flex items-center gap-2 h-8 px-2 rounded-md hover:bg-accent">⬇ <span>Most downloaded</span></a>
+      <p class="px-2 pt-4 pb-1 text-[11px] uppercase tracking-wider text-mutedfg">This Device</p>
+      <a class="flex items-center gap-2 h-8 px-2 rounded-md hover:bg-accent">🖥 <span>All apps</span><span class="ml-auto text-xs text-mutedfg">7</span></a>
+      <a class="flex items-center gap-2 h-8 px-2 rounded-md bg-accent font-medium"><span class="text-mutedfg text-xs">▾</span><span class="text-folder">📂</span>Games<span class="ml-auto text-xs text-mutedfg">3</span></a>
+      <a class="flex items-center gap-2 h-8 pl-8 pr-2 rounded-md hover:bg-accent"><span class="text-folder">📁</span>Arcade<span class="ml-auto text-xs text-mutedfg">2</span></a>
+      <a class="flex items-center gap-2 h-8 px-2 rounded-md hover:bg-accent"><span class="text-mutedfg text-xs">▸</span><span class="text-folder">📁</span>Tools<span class="ml-auto text-xs text-mutedfg">2</span></a>
+      <a class="flex items-center gap-2 h-8 px-2 rounded-md hover:bg-accent"><span class="text-mutedfg text-xs">▸</span><span class="text-folder">📁</span>Utilities<span class="ml-auto text-xs text-mutedfg">2</span></a>
+      <div class="my-3 border-t border-border"></div>
+      <p class="px-2 pb-1 text-[11px] uppercase tracking-wider text-mutedfg">Pages</p>
+      <a class="flex items-center gap-2 h-8 px-2 rounded-md hover:bg-accent">📄 About</a>
+      <a class="flex items-center gap-2 h-8 px-2 rounded-md hover:bg-accent">📄 Privacy</a>
+    </aside>
+
+    <!-- EXPLORER VIEW -->
+    <main id="explorer" class="flex-1 flex min-w-0">
+      <section class="flex-1 overflow-y-auto p-4">
+        <p class="text-[11px] uppercase tracking-wider text-mutedfg mb-2">Folders</p>
+        <div class="grid grid-cols-[repeat(auto-fill,minmax(120px,1fr))] gap-2 mb-6">
+          <button class="tile rounded-lg p-3 border border-transparent hover:bg-accent/50 flex flex-col items-center text-center gap-1">
+            <span class="text-5xl leading-none">📁</span><span class="font-medium">Arcade</span><span class="text-xs text-mutedfg">2 items</span>
+          </button>
+        </div>
+        <p class="text-[11px] uppercase tracking-wider text-mutedfg mb-2">Files</p>
+        <div id="grid" class="grid grid-cols-[repeat(auto-fill,minmax(120px,1fr))] gap-2"></div>
+        <table id="list" class="hidden w-full text-left">
+          <thead class="text-xs text-mutedfg border-b border-border sticky top-0 bg-bg">
+            <tr><th class="py-2 font-medium">Name ↑</th><th class="font-medium">Version</th><th class="font-medium hidden lg:table-cell">Category</th><th class="font-medium">Size</th><th class="font-medium hidden lg:table-cell">Date modified</th><th class="font-medium hidden xl:table-cell">Downloads</th></tr>
+          </thead>
+          <tbody id="rows" class="font-mono text-xs"></tbody>
+        </table>
+      </section>
+
+      <!-- DETAILS PANE -->
+      <aside class="w-80 shrink-0 border-l border-border bg-pane overflow-y-auto p-5 hidden lg:block" id="details"></aside>
+    </main>
+
+    <!-- PROPERTIES VIEW -->
+    <main id="props" class="hidden flex-1 overflow-y-auto">
+      <div class="max-w-6xl mx-auto p-4 md:p-6">
+        <div class="relative rounded-xl overflow-hidden border border-border">
+          <div class="aspect-[21/9] max-h-64 w-full bg-gradient-to-br from-emerald-500/30 via-sky-500/20 to-violet-500/30" style="background-image:radial-gradient(hsl(var(--foreground)/.08) 1px,transparent 1px);background-size:16px 16px"></div>
+          <div class="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-bg to-transparent"></div>
+        </div>
+        <div class="flex flex-col md:flex-row md:items-end gap-4 -mt-12 px-4 relative">
+          <div class="size-28 rounded-3xl bg-gradient-to-br from-amber-300 to-orange-500 grid place-items-center text-5xl shadow-lg ring-4 ring-bg">🐦</div>
+          <div class="flex-1">
+            <h1 class="text-2xl font-semibold">Moaning Bird</h1>
+            <p class="text-mutedfg font-mono text-xs mt-1">Games › Arcade · v1.2.0 · 18.4 MB · Android 8.0+</p>
+          </div>
+          <div class="flex gap-2">
+            <button class="h-10 px-3 rounded-md border border-border hover:bg-accent">⧉ Copy link</button>
+            <div class="flex">
+              <button class="h-10 px-4 rounded-l-md bg-primary text-primaryfg font-medium">⬇ Download v1.2.0 <span class="opacity-70 font-mono text-xs">(18.4 MB)</span></button>
+              <button class="h-10 px-2 rounded-r-md bg-primary text-primaryfg border-l border-primaryfg/20">▾</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="mt-8 flex gap-6 border-b border-border">
+          <button onclick="tab(0)" class="tabbtn pb-2 border-b-2 border-primary font-medium">Overview</button>
+          <button onclick="tab(1)" class="tabbtn pb-2 border-b-2 border-transparent text-mutedfg">How to install</button>
+          <button onclick="tab(2)" class="tabbtn pb-2 border-b-2 border-transparent text-mutedfg">Downloads</button>
+          <button onclick="tab(3)" class="tabbtn pb-2 border-b-2 border-transparent text-mutedfg">Changelog</button>
+        </div>
+
+        <div class="grid lg:grid-cols-[1fr_18rem] gap-8 mt-6">
+          <div>
+            <!-- Overview -->
+            <div class="tabpane space-y-5">
+              <p class="leading-relaxed">A Flappy-Bird-style game controlled by your voice. The louder you make a sound, the higher the bird flies. Works offline and has no ads.</p>
+              <div class="flex flex-wrap gap-2">
+                <span class="rounded-full border border-border px-3 py-1 text-xs">🎙 Sound-controlled</span>
+                <span class="rounded-full border border-border px-3 py-1 text-xs">📴 Offline</span>
+                <span class="rounded-full border border-border px-3 py-1 text-xs">🚫 No ads</span>
+              </div>
+              <p class="text-[11px] uppercase tracking-wider text-mutedfg">Screenshots</p>
+              <div class="flex gap-3 overflow-x-auto pb-2">
+                <div class="w-36 shrink-0 aspect-[9/19.5] rounded-xl border border-border bg-gradient-to-b from-sky-400/40 to-emerald-400/30"></div>
+                <div class="w-36 shrink-0 aspect-[9/19.5] rounded-xl border border-border bg-gradient-to-b from-violet-400/40 to-sky-400/30"></div>
+                <div class="w-36 shrink-0 aspect-[9/19.5] rounded-xl border border-border bg-gradient-to-b from-amber-400/40 to-rose-400/30"></div>
+                <div class="w-36 shrink-0 aspect-[9/19.5] rounded-xl border border-border bg-gradient-to-b from-emerald-400/40 to-teal-400/30"></div>
+              </div>
+            </div>
+            <!-- How to install -->
+            <div class="tabpane hidden space-y-4">
+              <div class="rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-sm">⚠ Installing APKs from outside the Play Store requires allowing your browser to install unknown apps.</div>
+              <ol class="space-y-4">
+                <li class="flex gap-3"><span class="size-7 shrink-0 rounded-full bg-primary text-primaryfg grid place-items-center text-xs font-semibold">1</span><div><p class="font-medium">Download the APK</p><p class="text-mutedfg">Tap “Download” and wait for the file to finish.</p></div></li>
+                <li class="flex gap-3"><span class="size-7 shrink-0 rounded-full bg-primary text-primaryfg grid place-items-center text-xs font-semibold">2</span><div><p class="font-medium">Allow unknown apps</p><p class="text-mutedfg">Settings → Apps → Special access → Install unknown apps → your browser → Allow.</p></div></li>
+                <li class="flex gap-3"><span class="size-7 shrink-0 rounded-full bg-primary text-primaryfg grid place-items-center text-xs font-semibold">3</span><div><p class="font-medium">Open &amp; install</p><p class="text-mutedfg">Open the downloaded file from notifications or Files, then tap Install.</p></div></li>
+                <li class="flex gap-3"><span class="size-7 shrink-0 rounded-full bg-primary text-primaryfg grid place-items-center text-xs font-semibold">4</span><div><p class="font-medium">Grant microphone</p><p class="text-mutedfg">On first launch, allow microphone access so the bird can hear you.</p></div></li>
+              </ol>
+            </div>
+            <!-- Downloads -->
+            <div class="tabpane hidden">
+              <table class="w-full text-left text-xs font-mono">
+                <thead class="text-mutedfg border-b border-border"><tr><th class="py-2 font-medium">Version</th><th class="font-medium">Date</th><th class="font-medium">Size</th><th class="font-medium hidden md:table-cell">SHA-256</th><th></th></tr></thead>
+                <tbody>
+                  <tr class="border-b border-border"><td class="py-3">1.2.0 <span class="ml-1 rounded bg-primary/15 text-primary px-1.5 py-0.5 font-sans">Latest</span></td><td>2026-12-08</td><td>18.4 MB</td><td class="hidden md:table-cell text-mutedfg">3f9a…c21 ⧉</td><td class="text-right"><button class="rounded-md bg-primary text-primaryfg px-3 py-1.5 font-sans">⬇</button></td></tr>
+                  <tr class="border-b border-border"><td class="py-3">1.1.0</td><td>2026-12-05</td><td>18.1 MB</td><td class="hidden md:table-cell text-mutedfg">a01d…9e4 ⧉</td><td class="text-right"><button class="rounded-md border border-border px-3 py-1.5 font-sans">⬇</button></td></tr>
+                  <tr><td class="py-3">1.0.0</td><td>2026-12-04</td><td>17.6 MB</td><td class="hidden md:table-cell text-mutedfg">77be…01f ⧉</td><td class="text-right"><button class="rounded-md border border-border px-3 py-1.5 font-sans">⬇</button></td></tr>
+                </tbody>
+              </table>
+            </div>
+            <!-- Changelog -->
+            <div class="tabpane hidden space-y-4">
+              <div><p class="font-mono text-xs text-mutedfg">v1.2.0 · 2026-12-08</p><ul class="list-disc pl-5 mt-1"><li>Mic sensitivity slider</li><li>High-score board</li></ul></div>
+              <div><p class="font-mono text-xs text-mutedfg">v1.1.0 · 2026-12-05</p><ul class="list-disc pl-5 mt-1"><li>Smoother gravity</li></ul></div>
+            </div>
+          </div>
+
+          <!-- Properties card -->
+          <aside class="rounded-xl border border-border bg-card p-4 h-fit space-y-4 text-xs">
+            <div><p class="uppercase tracking-wider text-mutedfg mb-2">General</p>
+              <dl class="grid grid-cols-[5rem_1fr] gap-y-1.5 font-mono"><dt class="text-mutedfg font-sans">Package</dt><dd class="truncate">com.vincelayte.moaningbird</dd><dt class="text-mutedfg font-sans">Version</dt><dd>1.2.0 (12)</dd><dt class="text-mutedfg font-sans">Size</dt><dd>18.4 MB</dd><dt class="text-mutedfg font-sans">Min SDK</dt><dd>26 (8.0)</dd><dt class="text-mutedfg font-sans">Updated</dt><dd>Dec 8, 2026</dd><dt class="text-mutedfg font-sans">Downloads</dt><dd>120</dd></dl></div>
+            <div class="border-t border-border pt-4"><p class="uppercase tracking-wider text-mutedfg mb-2">Integrity</p><p class="font-mono flex justify-between">3f9a8e…b7c21 <button class="text-mutedfg hover:text-fg">⧉</button></p></div>
+            <div class="border-t border-border pt-4"><p class="uppercase tracking-wider text-mutedfg mb-2">Source</p><a class="text-primary hover:underline">GitHub ↗</a></div>
+          </aside>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- STATUS BAR -->
+  <footer class="h-8 shrink-0 border-t border-border px-3 flex items-center justify-between text-xs text-mutedfg font-mono">
+    <span id="status">3 items</span><span id="status-r">Android apps made by Vince</span>
+  </footer>
+</div>
+
+<script>
+const apps = [
+  {name:'Moaning Bird', ver:'1.2.0', cat:'Games', size:'18.4 MB', date:'2026-12-08', dl:120, emoji:'🐦', grad:'from-amber-300 to-orange-500', min:'8.0+', isNew:true, pkg:'com.vincelayte.moaningbird', desc:'Flappy-style game you control with your voice.'},
+  {name:'Sample Runner', ver:'0.9.1', cat:'Games', size:'24.0 MB', date:'2026-11-20', dl:45, emoji:'🏃', grad:'from-sky-400 to-indigo-600', min:'9.0+', pkg:'com.vincelayte.runner', desc:'Sample entry: endless runner.'},
+  {name:'Sample Puzzle', ver:'1.0.0', cat:'Games', size:'9.8 MB', date:'2026-10-02', dl:30, emoji:'🧩', grad:'from-emerald-400 to-teal-600', min:'7.0+', pkg:'com.vincelayte.puzzle', desc:'Sample entry: tile puzzle.'},
+];
+const grid = document.getElementById('grid'), rows = document.getElementById('rows'), details = document.getElementById('details');
+let sel = null;
+apps.forEach((a,i)=>{
+  grid.insertAdjacentHTML('beforeend',`<button data-i="${i}" aria-selected="false" class="tile relative rounded-lg p-3 border border-transparent hover:bg-accent/50 flex flex-col items-center text-center gap-1 focus-visible:outline-2 focus-visible:outline-primary">
+    <span class="relative"><span class="size-16 rounded-2xl bg-gradient-to-br ${a.grad} grid place-items-center text-3xl ring-1 ring-border">${a.emoji}</span>
+    <span class="absolute -bottom-1 -right-1 font-mono text-[9px] bg-primary text-primaryfg rounded px-1">APK</span>
+    ${a.isNew?'<span class="absolute -top-1 -right-1 size-2.5 rounded-full bg-primary ring-2 ring-bg"></span>':''}</span>
+    <span class="mt-1 font-medium leading-tight line-clamp-2">${a.name}</span><span class="font-mono text-[11px] text-mutedfg">v${a.ver}</span></button>`);
+  rows.insertAdjacentHTML('beforeend',`<tr data-i="${i}" aria-selected="false" class="row h-10 border-b border-border hover:bg-accent/50 cursor-default">
+    <td class="font-sans text-sm"><span class="inline-flex items-center gap-2"><span class="size-6 rounded-md bg-gradient-to-br ${a.grad} grid place-items-center text-xs">${a.emoji}</span>${a.name}.apk</span></td>
+    <td>${a.ver}</td><td class="hidden lg:table-cell">${a.cat}</td><td>${a.size}</td><td class="hidden lg:table-cell">${a.date}</td><td class="hidden xl:table-cell">${a.dl}</td></tr>`);
+});
+function folderDetails(){details.innerHTML=`<div class="flex flex-col items-center text-center gap-2 pt-6"><span class="text-7xl">📂</span><p class="text-lg font-semibold">Games</p><p class="text-mutedfg">3 apps · 1 folder</p><p class="text-mutedfg text-xs">Games I've built for Android.</p></div>`}
+function select(i){
+  sel=i; const a=apps[i];
+  document.querySelectorAll('[data-i]').forEach(el=>el.setAttribute('aria-selected', el.dataset.i==i));
+  details.innerHTML=`<div class="flex flex-col items-center text-center gap-2">
+    <span class="size-24 rounded-3xl bg-gradient-to-br ${a.grad} grid place-items-center text-5xl shadow-lg">${a.emoji}</span>
+    <p class="text-lg font-semibold mt-2">${a.name}</p><p class="text-mutedfg line-clamp-3">${a.desc}</p></div>
+    <dl class="grid grid-cols-[6rem_1fr] gap-y-2 mt-6 text-sm"><dt class="text-mutedfg">Type</dt><dd class="font-mono text-xs">APK file</dd>
+    <dt class="text-mutedfg">Version</dt><dd class="font-mono text-xs">${a.ver}</dd><dt class="text-mutedfg">Size</dt><dd class="font-mono text-xs">${a.size}</dd>
+    <dt class="text-mutedfg">Package</dt><dd class="font-mono text-xs truncate">${a.pkg}</dd><dt class="text-mutedfg">Min Android</dt><dd class="font-mono text-xs">${a.min}</dd>
+    <dt class="text-mutedfg">Updated</dt><dd class="font-mono text-xs">${a.date}</dd><dt class="text-mutedfg">Downloads</dt><dd class="font-mono text-xs">${a.dl}</dd></dl>
+    <button class="mt-6 w-full h-10 rounded-md bg-primary text-primaryfg font-medium">⬇ Download APK</button>
+    <button onclick="show('props')" class="mt-2 w-full h-10 rounded-md border border-border hover:bg-accent">Open →</button>`;
+  document.getElementById('status').textContent=`3 items · 1 item selected · ${a.size}`;
+  document.getElementById('status-r').textContent=`Android ${a.min}`;
+}
+document.querySelectorAll('[data-i]').forEach(el=>{el.onclick=()=>select(+el.dataset.i); el.ondblclick=()=>show('props');});
+folderDetails();
+function setView(v){
+  document.getElementById('grid').classList.toggle('hidden',v!=='grid');
+  document.getElementById('list').classList.toggle('hidden',v!=='list');
+  document.getElementById('vgrid').className='size-8 grid place-items-center rounded '+(v==='grid'?'bg-accent':'text-mutedfg');
+  document.getElementById('vlist').className='size-8 grid place-items-center rounded '+(v==='list'?'bg-accent':'text-mutedfg');
+}
+function show(v){
+  document.getElementById('explorer').classList.toggle('hidden',v!=='explorer');
+  document.getElementById('props').classList.toggle('hidden',v!=='props');
+  document.getElementById('crumbs').innerHTML = `<span class="text-mutedfg">🖥</span><a class="hover:underline cursor-pointer" onclick="show('explorer')">This Device</a><span class="text-mutedfg">›</span><a class="hover:underline cursor-pointer" onclick="show('explorer')">Games</a>`+(v==='props'?`<span class="text-mutedfg">›</span><span>Moaning Bird.apk</span>`:'');
+}
+function tab(n){
+  document.querySelectorAll('.tabpane').forEach((p,i)=>p.classList.toggle('hidden',i!==n));
+  document.querySelectorAll('.tabbtn').forEach((b,i)=>b.className='tabbtn pb-2 border-b-2 '+(i===n?'border-primary font-medium':'border-transparent text-mutedfg'));
+}
+</script>
+</body>
+</html>

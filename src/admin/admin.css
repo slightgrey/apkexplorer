@@ -1,0 +1,1133 @@
+/*
+ * Theme Settings admin.
+ * Tailwind utilities only (no Preflight, so the rest of wp-admin is untouched), prefixed
+ * `tw:` so they can't collide with WordPress classes, and !important because wp-admin's
+ * own CSS is unlayered and would otherwise win.
+ */
+@layer theme, base, components, utilities;
+@import "tailwindcss/theme.css" layer(theme) prefix(tw);
+@import "tailwindcss/utilities.css" layer(utilities) prefix(tw) important source(none);
+
+@source "../../inc/Admin";
+@source "./";
+
+@theme {
+  --color-ink: #0a0a0a;
+  /* The front end's primary, hsl(152 62% 30%) (DESIGN.md §6). */
+  --color-brand: #1d7c50;
+  --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "Cascadia Code", Consolas, monospace;
+}
+
+/* ------------------------------------------------------------------ shell */
+
+/* Full width of the wp-admin content area. Inputs keep their own max-width (see .apkx-fields). */
+.apkx-admin {
+  margin: 20px 20px 0 2px;
+  font-family: var(--tw-font-sans);
+  color: #171717;
+}
+.apkx-admin h1,
+.apkx-admin h2,
+.apkx-admin h3 {
+  font-family: var(--tw-font-display);
+  color: inherit;
+}
+.apkx-admin a:focus,
+.apkx-admin button:focus {
+  box-shadow: none;
+}
+.apkx-admin :focus-visible {
+  outline: 2px solid #0a0a0a;
+  outline-offset: 2px;
+}
+.apkx-admin .apkx-dark :focus-visible {
+  outline-color: #fff;
+}
+/* `hidden` must win over the !important display utilities. For !important declarations
+   earlier cascade layers win, so this sits in `base` (before `utilities`). */
+@layer base {
+  .apkx-admin [hidden],
+  .apkx-fields [hidden] {
+    display: none !important;
+  }
+}
+/* WordPress moves notices to just after the first heading; give them room. */
+.apkx-admin > .notice,
+.apkx-admin > div.updated,
+.apkx-admin > div.error {
+  margin: 0 0 16px;
+  border-radius: 10px;
+}
+
+.apkx-nav-link {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 38px;
+  padding: 0 12px;
+  border-radius: 10px;
+  color: #404040;
+  font-size: 13px;
+  font-weight: 500;
+  text-decoration: none;
+  transition: background-color 0.15s, color 0.15s;
+}
+.apkx-nav-link:hover {
+  background: #fff;
+  color: #0a0a0a;
+}
+.apkx-nav-link[aria-current="page"] {
+  background: #0a0a0a;
+  color: #fff;
+}
+.apkx-nav-link .dashicons {
+  width: 18px;
+  height: 18px;
+  font-size: 18px;
+  color: currentColor;
+  opacity: 0.8;
+}
+
+/* ------------------------------------------------------------------ buttons */
+
+.apkx-admin .apkx-button,
+.apkx-fields .apkx-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 18px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 0.15s, border-color 0.15s, color 0.15s;
+}
+.apkx-button-primary {
+  background: #0a0a0a;
+  color: #fff;
+}
+.apkx-button-primary:hover,
+.apkx-button-primary:focus {
+  background: #262626;
+  color: #fff;
+}
+.apkx-button-ghost {
+  background: transparent;
+  border-color: #d4d4d4 !important;
+  color: #262626;
+}
+.apkx-button-ghost:hover {
+  border-color: #0a0a0a !important;
+  color: #0a0a0a;
+}
+.apkx-button-light {
+  background: #fff;
+  color: #0a0a0a;
+}
+.apkx-button-light:hover {
+  background: #e5e5e5;
+  color: #0a0a0a;
+}
+.apkx-button-outline-light {
+  border-color: #525252 !important;
+  color: #fff;
+}
+.apkx-button-outline-light:hover {
+  border-color: #fff !important;
+  color: #fff;
+}
+.apkx-button-danger:hover {
+  border-color: #b32d2e !important;
+  color: #b32d2e;
+}
+
+/* ------------------------------------------------------------------ fields */
+
+.apkx-fields input[type="text"],
+.apkx-fields input[type="password"],
+.apkx-fields input[type="number"],
+.apkx-fields input[type="url"],
+.apkx-fields input[type="email"],
+.apkx-fields select,
+.apkx-fields textarea {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 640px;
+  min-height: 40px;
+  margin: 0;
+  padding: 8px 12px;
+  border: 1px solid #d4d4d4;
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.04);
+  color: #0a0a0a;
+  font-size: 14px;
+  line-height: 1.4;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.apkx-fields input[type="number"] {
+  max-width: 120px;
+}
+.apkx-fields select {
+  max-width: 320px;
+  padding-right: 32px;
+}
+.apkx-fields textarea {
+  min-height: 96px;
+  resize: vertical;
+}
+.apkx-fields input[type="text"]:hover,
+.apkx-fields input[type="password"]:hover,
+.apkx-fields input[type="number"]:hover,
+.apkx-fields select:hover,
+.apkx-fields textarea:hover {
+  border-color: #a3a3a3;
+}
+.apkx-fields input[type="text"]:focus,
+.apkx-fields input[type="password"]:focus,
+.apkx-fields input[type="number"]:focus,
+.apkx-fields select:focus,
+.apkx-fields textarea:focus {
+  border-color: #0a0a0a;
+  box-shadow: 0 0 0 3px rgb(10 10 10 / 0.1);
+  outline: none;
+}
+.apkx-fields .code,
+.apkx-fields input.code {
+  font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+  font-size: 13px;
+}
+.apkx-fields .description {
+  margin: 6px 0 0;
+  color: #737373;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.apkx-fields .wp-editor-wrap {
+  max-width: 760px;
+}
+.apkx-fields .wp-editor-container {
+  border-color: #d4d4d4;
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+/* Switch */
+/* position: relative keeps the visually hidden checkbox beside its switch. Without it the
+   input sits at the top of the nearest positioned ancestor, and focusing it on click scrolls
+   the panel (the block content modal, the settings column) up to it. */
+.apkx-switch {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  font-size: 13px;
+  color: #525252;
+}
+.apkx-switch input {
+  top: 0;
+  left: 0;
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+.apkx-switch-ui {
+  position: relative;
+  flex: none;
+  width: 42px;
+  height: 24px;
+  border-radius: 999px;
+  background: #d4d4d4;
+  transition: background-color 0.15s;
+}
+.apkx-switch-ui::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.25);
+  transition: transform 0.15s;
+}
+.apkx-switch input:checked + .apkx-switch-ui {
+  background: #0a0a0a;
+}
+.apkx-switch input:checked + .apkx-switch-ui::after {
+  transform: translateX(18px);
+}
+.apkx-switch input:focus-visible + .apkx-switch-ui {
+  outline: 2px solid #0a0a0a;
+  outline-offset: 2px;
+}
+.apkx-switch-text::before {
+  content: attr(data-off);
+}
+.apkx-switch input:checked ~ .apkx-switch-text::before {
+  content: attr(data-on);
+}
+
+/* Link */
+.apkx-link {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+  gap: 12px;
+  max-width: 640px;
+}
+.apkx-link label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.apkx-link label > span {
+  color: #737373;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* Image */
+.apkx-image {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.apkx-image-preview:empty {
+  display: flex;
+  width: 88px;
+  height: 88px;
+  border: 1px dashed #d4d4d4;
+  border-radius: 12px;
+  background: #fafafa;
+}
+.apkx-image-preview img {
+  display: block;
+  width: 88px;
+  height: 88px;
+  object-fit: cover;
+  border-radius: 12px;
+  border: 1px solid #e5e5e5;
+}
+
+/* Repeater */
+.apkx-repeater {
+  max-width: 820px;
+}
+.apkx-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.apkx-row {
+  border: 1px solid #e5e5e5;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.04);
+  overflow: hidden;
+}
+.apkx-row.is-dragging {
+  opacity: 0.45;
+}
+.apkx-row-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px 6px 12px;
+  background: #fafafa;
+  border-bottom: 1px solid #f0f0f0;
+}
+.apkx-row.is-collapsed .apkx-row-head {
+  border-bottom: 0;
+}
+.apkx-row-toggle {
+  flex: 1;
+  min-height: 34px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #0a0a0a;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+.apkx-row-toggle::before {
+  content: "\f140";
+  display: inline-block;
+  margin-right: 6px;
+  font: normal 16px/1 dashicons;
+  vertical-align: -3px;
+  transition: transform 0.15s;
+}
+.apkx-row.is-collapsed .apkx-row-toggle::before {
+  transform: rotate(-90deg);
+}
+.apkx-row-body {
+  display: grid;
+  gap: 14px;
+  padding: 16px;
+}
+.apkx-row.is-collapsed .apkx-row-body {
+  display: none;
+}
+.apkx-sub {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.apkx-sub-label {
+  color: #262626;
+  font-size: 12px;
+  font-weight: 600;
+}
+.apkx-handle {
+  color: #a3a3a3;
+  cursor: grab;
+}
+.apkx-move {
+  display: inline-flex;
+  gap: 2px;
+}
+.apkx-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #525252;
+  cursor: pointer;
+}
+.apkx-icon-btn:hover {
+  background: #ededed;
+  color: #0a0a0a;
+}
+.apkx-icon-btn .dashicons {
+  width: 16px;
+  height: 16px;
+  font-size: 16px;
+}
+.apkx-remove {
+  padding: 0 8px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: #a3a3a3;
+  font-size: 12px;
+  font-weight: 600;
+  min-height: 28px;
+  cursor: pointer;
+}
+.apkx-remove:hover {
+  background: #fdecec;
+  color: #b32d2e;
+}
+.apkx-repeater-foot {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 12px 0 0;
+  color: #737373;
+  font-size: 12px;
+}
+.apkx-add {
+  border: 1px dashed #a3a3a3 !important;
+  background: #fff;
+  color: #0a0a0a;
+}
+.apkx-add:hover {
+  border-style: solid !important;
+  border-color: #0a0a0a !important;
+}
+.apkx-add:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* Order */
+.apkx-order {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 480px;
+  margin: 0;
+}
+.apkx-order-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  padding: 10px 10px 10px 14px;
+  border: 1px solid #e5e5e5;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.04);
+  cursor: grab;
+}
+.apkx-order-item.is-dragging {
+  opacity: 0.45;
+}
+.apkx-order-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  background: #f5f5f5;
+  color: #525252;
+  font-size: 11px;
+  font-weight: 700;
+  counter-increment: apkx-order;
+}
+.apkx-order {
+  counter-reset: apkx-order;
+}
+.apkx-order-num::before {
+  content: counter(apkx-order);
+}
+.apkx-order-label {
+  flex: 1;
+  font-size: 14px;
+  font-weight: 600;
+}
+.apkx-order-tag {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #f5f5f5;
+  color: #737373;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+/* Code editor */
+.apkx-fields .CodeMirror {
+  height: 220px;
+  max-width: 820px;
+  border: 1px solid #d4d4d4;
+  border-radius: 10px;
+}
+
+/* App details meta box: tighten inside the postbox, and drop the settings-screen spacing. */
+#apkx-app .inside {
+  margin: 0;
+  padding: 0 16px 8px;
+}
+.apkx-admin.apkx-appbox {
+  margin: 0;
+  padding-bottom: 0;
+}
+.apkx-appbox .apkx-field-row {
+  padding-top: 18px;
+  padding-bottom: 18px;
+}
+
+/* Date and colour */
+.apkx-fields input[type="date"] {
+  box-sizing: border-box;
+  max-width: 200px;
+  min-height: 38px;
+  padding: 6px 10px;
+  border: 1px solid #d4d4d4;
+  border-radius: 10px;
+}
+.apkx-fields input[type="color"].apkx-color {
+  width: 44px;
+  height: 36px;
+  padding: 2px;
+  border: 1px solid #d4d4d4;
+  border-radius: 10px;
+  background: #fff;
+  cursor: pointer;
+}
+
+/* File (APK) */
+.apkx-file {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+.apkx-file-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 560px;
+  padding: 10px 14px;
+  border: 1px solid #e5e5e5;
+  border-radius: 12px;
+  background: #fafafa;
+}
+.apkx-file-card .dashicons {
+  flex: none;
+  color: #1d7c50;
+}
+.apkx-file-name,
+.apkx-file-meta {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.apkx-file-name {
+  font-family: var(--tw-font-mono);
+  font-size: 12px;
+  font-weight: 500;
+  color: #171717;
+}
+.apkx-file-meta {
+  font-size: 11px;
+  color: #737373;
+}
+
+/* Gallery (screenshots) */
+.apkx-gallery {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+}
+.apkx-gallery-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 0;
+}
+.apkx-gallery-item {
+  position: relative;
+  margin: 0;
+  list-style: none;
+  cursor: grab;
+}
+.apkx-gallery-item.is-dragging {
+  opacity: 0.4;
+}
+.apkx-gallery-item img,
+.apkx-gallery-missing {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 96px;
+  height: 170px;
+  object-fit: cover;
+  border: 1px solid #e5e5e5;
+  border-radius: 12px;
+  background: #fafafa;
+  color: #a3a3a3;
+  font-size: 11px;
+}
+.apkx-gallery-tools {
+  position: absolute;
+  right: 4px;
+  bottom: 4px;
+  left: 4px;
+  display: flex;
+  justify-content: space-between;
+  padding: 2px;
+  border-radius: 8px;
+  background: rgb(255 255 255 / 0.92);
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+.apkx-gallery-item:hover .apkx-gallery-tools,
+.apkx-gallery-item:focus-within .apkx-gallery-tools {
+  opacity: 1;
+}
+.apkx-gallery .apkx-button .dashicons {
+  margin-right: 4px;
+}
+
+/* -------------------------------------------------------------- save bar */
+
+/* Floats over the bottom-right of the screen, so saving never needs a scroll. */
+.apkx-admin {
+  padding-bottom: 104px; /* room so the last field is never under the bar */
+}
+.apkx-savebar {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 9990; /* above page content, below wp-admin's media modal (160000) */
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+  max-width: calc(100vw - 48px);
+  padding: 10px 10px 10px 20px;
+  border: 1px solid #e5e5e5;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.94);
+  box-shadow: 0 10px 30px rgb(0 0 0 / 0.12), 0 2px 6px rgb(0 0 0 / 0.06);
+  backdrop-filter: blur(8px);
+  font-family: var(--tw-font-sans);
+}
+.apkx-savebar-status {
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.apkx-savebar-status .dashicons {
+  width: 16px;
+  height: 16px;
+  font-size: 16px;
+}
+/* wp-admin collapses its menu below 783px: span the full width instead of floating. */
+@media (max-width: 782px) {
+  .apkx-savebar {
+    right: 12px;
+    bottom: 12px;
+    left: 12px;
+    max-width: none;
+    justify-content: space-between;
+    border-radius: 16px;
+  }
+}
+
+/* -------------------------------------------------------------- field groups */
+
+/* Titled blocks inside a section (e.g. General → Header, Contact details, Footer…). */
+
+/* Jump nav: sticks under the wp-admin bar while the section scrolls (the card has no
+   overflow clipping, so sticky works). Spans the card's full width on a white band. */
+.apkx-group-nav {
+  position: sticky;
+  top: var(--wp-admin--admin-bar--height, 32px);
+  z-index: 20;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 -32px;
+  padding: 12px 32px;
+  border-bottom: 1px solid #e5e5e5;
+  background: rgb(255 255 255 / 0.96);
+  backdrop-filter: blur(8px);
+}
+/* wp-admin's bar scrolls away below 600px, so stick to the very top there. */
+@media (max-width: 600px) {
+  .apkx-group-nav {
+    top: 0;
+  }
+}
+.apkx-group-nav a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border: 1px solid #e5e5e5;
+  border-radius: 999px;
+  background: #fff;
+  color: #404040;
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: border-color 0.15s, color 0.15s, background-color 0.15s;
+}
+.apkx-group-nav a .dashicons {
+  width: 14px;
+  height: 14px;
+  font-size: 14px;
+}
+.apkx-group-nav a:hover {
+  border-color: #0a0a0a;
+  color: #0a0a0a;
+}
+.apkx-group-nav a[aria-current="true"] {
+  border-color: #0a0a0a;
+  background: #0a0a0a;
+  color: #fff;
+}
+
+.apkx-field-group {
+  padding-top: 32px;
+}
+.apkx-field-group + .apkx-field-group {
+  margin-top: 16px;
+  border-top: 1px solid #e5e5e5;
+}
+.apkx-field-group-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding-bottom: 8px;
+}
+.apkx-field-group-icon {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: #0a0a0a;
+  color: #fff;
+}
+.apkx-field-group-icon .dashicons {
+  width: 20px;
+  height: 20px;
+  font-size: 20px;
+}
+.apkx-admin .apkx-field-group-head h2 {
+  margin: 2px 0 0;
+  padding: 0;
+  color: #0a0a0a;
+  font-family: var(--tw-font-display);
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+}
+.apkx-admin .apkx-field-group-head h2:focus {
+  outline: none;
+}
+.apkx-field-group-head p {
+  margin: 4px 0 0;
+  color: #737373;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+/* -------------------------------------------------------------- two columns */
+
+/* Sections with 'columns' => 2 (e.g. Performance): rows side by side from 1100px.
+   Each row keeps its own label | control layout; a top rule replaces divide-y. */
+.apkx-fields-cols-2 > .apkx-field-row + .apkx-field-row {
+  border-top: 1px solid #e5e5e5;
+}
+@media (min-width: 1100px) {
+  .apkx-fields-cols-2 {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 48px;
+  }
+  /* Rules: every row except the first in each column (row-major order: the first two). */
+  .apkx-fields-cols-2 > .apkx-field-row + .apkx-field-row {
+    border-top: 0;
+  }
+  .apkx-fields-cols-2 > .apkx-field-row:nth-child(n + 3) {
+    border-top: 1px solid #e5e5e5;
+  }
+  /* Code boxes and repeaters need the full width. */
+  .apkx-fields-cols-2 > .apkx-field-row.is-wide {
+    grid-column: 1 / -1;
+  }
+}
+/* The base layer (not utilities) so it beats the !important md: grid-cols utility. Half a
+   card is too narrow for a 240px label column beside the control, so tighten it. */
+@layer base {
+  @media (min-width: 1100px) {
+    /* Toggles: label left, switch right. Everything else: label above a full-width control. */
+    .apkx-fields-cols-2 > .apkx-field-row:not(.is-wide) {
+      grid-template-columns: minmax(0, 1fr) !important;
+      row-gap: 10px !important;
+    }
+    .apkx-fields-cols-2 > .apkx-field-row[data-type="toggle"] {
+      grid-template-columns: minmax(0, 1fr) auto !important;
+      align-items: start;
+      column-gap: 24px !important;
+    }
+  }
+}
+
+/* -------------------------------------------------------------- group cards */
+
+/* Sections with groups + 'columns' => 2 (Performance): themed cards in two stacks. */
+.apkx-group-cards-wrap {
+  padding: 24px 0 28px;
+}
+.apkx-group-cards {
+  display: grid;
+  gap: 20px;
+}
+@media (min-width: 1100px) {
+  .apkx-group-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+}
+.apkx-group-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
+}
+.apkx-group-card {
+  padding: 22px 24px 8px;
+  border: 1px solid #e5e5e5;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.04);
+}
+.apkx-group-card .apkx-field-group-head {
+  padding-bottom: 14px;
+  border-bottom: 1px solid #f0f0f0;
+}
+.apkx-group-card .apkx-field-group-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+}
+.apkx-group-card .apkx-field-group-icon .dashicons {
+  width: 18px;
+  height: 18px;
+  font-size: 18px;
+}
+.apkx-admin .apkx-group-card .apkx-field-group-head h2 {
+  font-size: 16px;
+}
+.apkx-group-card-rows > .apkx-field-row + .apkx-field-row {
+  border-top: 1px solid #f0f0f0;
+}
+/* Rows inside a card: compact. Toggles sit right of their label; other controls go under it.
+   In `base` so it beats the !important md: grid-cols utility (earlier layer wins). */
+@layer base {
+  .apkx-group-card-rows > .apkx-field-row {
+    grid-template-columns: minmax(0, 1fr) !important;
+    row-gap: 10px !important;
+    padding-top: 16px !important;
+    padding-bottom: 16px !important;
+  }
+  .apkx-group-card-rows > .apkx-field-row[data-type="toggle"] {
+    grid-template-columns: minmax(0, 1fr) auto !important;
+    align-items: start;
+    column-gap: 24px !important;
+  }
+}
+
+/* -------------------------------------------------------------- enquiries list */
+
+/* edit.php?post_type=apkx_enquiry (inc/Admin/EnquiryList.php). WordPress's list table, dressed
+   like the single enquiry view: APKX header bar, card table, chips and status badges. */
+.apkx-enquiries-screen .wrap > h1.wp-heading-inline,
+.apkx-enquiries-screen .wrap > .page-title-action,
+.apkx-enquiries-screen .wrap > hr.wp-header-end {
+  display: none;
+}
+.apkx-enquiries-screen .apkx-enquiries-head {
+  margin: 12px 0 20px;
+  padding-bottom: 0;
+}
+.apkx-enquiries-screen .wrap {
+  font-family: var(--tw-font-sans);
+}
+
+/* Views (All | Trash) and search. */
+.apkx-enquiries-screen .subsubsub {
+  margin: 6px 0 0;
+  font-size: 13px;
+}
+.apkx-enquiries-screen .subsubsub a {
+  color: #525252;
+}
+.apkx-enquiries-screen .subsubsub a.current {
+  color: #0a0a0a;
+  font-weight: 700;
+}
+.apkx-enquiries-screen .search-box input[type="search"] {
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid #d4d4d4;
+  border-radius: 999px;
+}
+.apkx-enquiries-screen .search-box input[type="search"]:focus {
+  border-color: #0a0a0a;
+  box-shadow: 0 0 0 3px rgb(10 10 10 / 0.1);
+}
+.apkx-enquiries-screen .tablenav .button,
+.apkx-enquiries-screen .search-box .button {
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid #d4d4d4;
+  border-radius: 999px;
+  background: #fff;
+  color: #0a0a0a;
+  font-weight: 600;
+}
+.apkx-enquiries-screen .tablenav .button:hover,
+.apkx-enquiries-screen .search-box .button:hover {
+  border-color: #0a0a0a;
+}
+.apkx-enquiries-screen .tablenav select {
+  min-height: 36px;
+  border-color: #d4d4d4;
+  border-radius: 10px;
+}
+.apkx-enquiries-screen .tablenav .tablenav-pages .button {
+  min-width: 36px;
+}
+
+/* The table as a card. */
+.apkx-enquiries-screen .wp-list-table {
+  overflow: hidden;
+  border: 1px solid #e5e5e5;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.04);
+}
+.apkx-enquiries-screen .wp-list-table thead th,
+.apkx-enquiries-screen .wp-list-table thead td,
+.apkx-enquiries-screen .wp-list-table tfoot th,
+.apkx-enquiries-screen .wp-list-table tfoot td {
+  padding-top: 12px;
+  padding-bottom: 12px;
+  border-color: #e5e5e5;
+  background: #fafafa;
+  color: #737373;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.apkx-enquiries-screen .wp-list-table thead th a,
+.apkx-enquiries-screen .wp-list-table tfoot th a {
+  color: #737373;
+}
+.apkx-enquiries-screen .wp-list-table tbody tr {
+  background: #fff;
+}
+.apkx-enquiries-screen .wp-list-table.striped > tbody > :nth-child(odd) {
+  background: #fff;
+}
+.apkx-enquiries-screen .wp-list-table tbody td,
+.apkx-enquiries-screen .wp-list-table tbody th {
+  padding-top: 16px;
+  padding-bottom: 16px;
+  border-top: 1px solid #f0f0f0;
+  vertical-align: top;
+  box-shadow: none;
+}
+.apkx-enquiries-screen .wp-list-table tbody tr:hover {
+  background: #fafafa;
+}
+.apkx-enquiries-screen .wp-list-table .check-column {
+  padding-top: 16px;
+}
+.apkx-enquiries-screen .column-apkx_from {
+  width: 26%;
+}
+.apkx-enquiries-screen .column-apkx_topic {
+  width: 13%;
+}
+.apkx-enquiries-screen .column-apkx_mail {
+  width: 12%;
+}
+.apkx-enquiries-screen .column-apkx_received {
+  width: 14%;
+}
+
+/* Cell contents. */
+.apkx-enquiries-screen .apkx-enquiry-name {
+  display: block;
+  color: #0a0a0a;
+  font-family: var(--tw-font-display);
+  font-size: 15px;
+  font-weight: 700;
+  text-decoration: none;
+}
+.apkx-enquiries-screen a.apkx-enquiry-name:hover {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.apkx-enquiries-screen .apkx-enquiry-contact {
+  display: block;
+  margin-top: 3px;
+  color: #737373;
+  font-size: 12px;
+  word-break: break-all;
+}
+.apkx-enquiries-screen .row-actions {
+  padding-top: 6px;
+  font-size: 12px;
+}
+.apkx-enquiries-screen .row-actions a {
+  color: #404040;
+  font-weight: 600;
+}
+.apkx-enquiries-screen .row-actions .trash a,
+.apkx-enquiries-screen .row-actions .delete a {
+  color: #b32d2e;
+}
+.apkx-enquiries-screen .apkx-chip {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #0a0a0a;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.apkx-enquiries-screen .apkx-enquiry-excerpt {
+  color: #404040;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.apkx-enquiries-screen .apkx-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.apkx-enquiries-screen .apkx-status-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: currentColor;
+}
+.apkx-enquiries-screen .apkx-status.is-ok {
+  background: #ecfdf5;
+  color: #047857;
+}
+.apkx-enquiries-screen .apkx-status.is-warn {
+  background: #fffbeb;
+  color: #92400e;
+}
+.apkx-enquiries-screen .apkx-enquiry-time {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  color: #0a0a0a;
+  font-size: 13px;
+  font-weight: 600;
+}
+.apkx-enquiries-screen .apkx-enquiry-time span {
+  color: #a3a3a3;
+  font-size: 11px;
+  font-weight: 400;
+}
+.apkx-enquiries-screen .wp-list-table .no-items td {
+  padding: 40px 16px;
+  color: #737373;
+  text-align: center;
+}
+
+/* Phones: WordPress stacks the columns under the name; keep that readable. */
+@media (max-width: 782px) {
+  .apkx-enquiries-screen .wp-list-table tbody td {
+    padding-top: 6px;
+    padding-bottom: 6px;
+    border-top: 0;
+  }
+  .apkx-enquiries-screen .wp-list-table tbody tr {
+    border-top: 1px solid #f0f0f0;
+  }
+}
