@@ -7,12 +7,13 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { useData } from '@/lib/data';
-import { postComment } from '@/lib/api';
+import { postComment, useSessionUser } from '@/lib/api';
 import { useCaptcha } from '@/lib/captcha';
 import { FieldWrap, FormError, Spinner, errorProps } from './FormBits';
 
 export default function CommentForm({ appId, parent = null, onCancelReply, onPosted }) {
-  const { user, comments: rules, captcha: captchaCfg } = useData();
+  const { user: bootUser, comments: rules, captcha: captchaCfg } = useData();
+  const user = useSessionUser(bootUser);
   const uid = useId();
   const id = (name) => `${uid}-${name}`;
   const captcha = useCaptcha(captchaCfg, 'comments');

@@ -35,6 +35,7 @@ final class Boot {
 			'route'    => self::route(),
 			'rest'     => esc_url_raw( rest_url( 'apkx/v1/' ) ),
 			'nonce'    => wp_create_nonce( 'wp_rest' ),
+			'ajax'     => admin_url( 'admin-ajax.php' ),
 			'captcha'  => Captcha::client_config(),
 			'user'     => self::user(),
 			'comments' => [
@@ -103,9 +104,10 @@ final class Boot {
 	}
 
 	/**
-	 * The signed-in user, for the comment form.
+	 * The signed-in user, for the comment form. A cached page may hold someone else's, so the
+	 * forms re-read it from Session.
 	 */
-	private static function user(): array {
+	public static function user(): array {
 		if ( ! is_user_logged_in() ) {
 			return [ 'loggedIn' => false ];
 		}

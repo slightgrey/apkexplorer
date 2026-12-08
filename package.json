@@ -1,7 +1,7 @@
 {
   "name": "apkexplorer-theme",
   "private": true,
-  "version": "1.0.1",
+  "version": "1.0.2",
   "license": "GPL-2.0-or-later",
   "author": "Vincent Layte <34967213+slightgrey@users.noreply.github.com> (https://vincelayte.me/)",
   "type": "module",

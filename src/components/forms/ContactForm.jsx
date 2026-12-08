@@ -1,14 +1,14 @@
 /**
  * Contact form (DESIGN.md §5.2): on /contact and in "Report a problem". Posts to apkx/v1/contact.
  */
-import { useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { CircleCheck, Send } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useData } from '@/lib/data';
-import { postContact } from '@/lib/api';
+import { postContact, refreshSession } from '@/lib/api';
 import { useCaptcha } from '@/lib/captcha';
 import { FieldWrap, FormError, Honeypot, Spinner, errorProps } from './FormBits';
 
@@ -20,6 +20,11 @@ export default function ContactForm({ app = null, defaultTopic = '', onSent }) {
   const id = (name) => `${uid}-${name}`;
   const started = useRef(Date.now());
   const captcha = useCaptcha(captchaCfg, 'contact');
+
+  // The page may be a cached copy: fetch this visitor's own nonce before they submit.
+  useEffect(() => {
+    refreshSession();
+  }, []);
 
   const [values, setValues] = useState({
     name: '',

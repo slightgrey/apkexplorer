@@ -38,6 +38,7 @@ final class Theme {
 		( new Mail() )->hooks();
 		( new LoginCaptcha() )->hooks();
 		( new Enquiries() )->hooks();
+		( new Session() )->hooks();
 		( new Rest\ContactController() )->hooks();
 		( new Rest\CommentsController() )->hooks();
 		( new Rest\TreeController() )->hooks();

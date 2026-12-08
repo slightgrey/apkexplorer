@@ -535,6 +535,8 @@ The meta box keeps the James Kellie `AppointmentMetaBox` save rules (a nonce, au
 | `comments/(?P<id>\d+)` | POST | public | Nonce and captcha (if ticked), then `wp_handle_comment_submission()`. That keeps core moderation, the "comments open" check, flood control and the required name/email rules |
 | `admin/…` | — | `manage_options` | Theme Settings (§12.4) |
 
+**Nonces behind a page cache.** The boot JSON's `nonce` and `user` are baked into the page HTML. A shared page cache (nginx, Cloudflare "Cache Everything", a caching plugin) can serve that HTML to a different visitor, or long after the nonce's 12–24 hour life. A logged-in visitor then sends a logged-out nonce with their login cookie, and core answers "Cookie check failed". So the comment and contact calls first ask `APKX\Session` for the visitor's own `{ nonce, user }`. That's the admin-ajax action `apkx_session`, POST only and sent with no-cache headers, so no cache keeps it. It runs once per page load (`refreshSession()` in `src/lib/api.js`). The comment form shows `user` from it, not from the boot JSON. If a request still fails with `rest_cookie_invalid_nonce` or `apkx_bad_nonce`, the client refreshes and retries once. Both nonce checks run before the captcha is verified, so the retry reuses the same captcha token.
+
 ---
 
 ## 12. Theme Settings (wp-admin)
