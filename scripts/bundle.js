@@ -61,6 +61,7 @@ if (fs.existsSync(zipPath)) fs.unlinkSync(zipPath);
 console.log(`\n  → Creating releases/${zipName}...`);
 
 const output = fs.createWriteStream(zipPath);
+// Files are 0644 in the zip: built on Windows they would otherwise unzip world-writable (0666).
 const archive = archiver('zip', { zlib: { level: 9 } });
 let files = 0;
 
@@ -95,14 +96,14 @@ for (const dir of dirs) {
     if (dir !== 'languages') console.warn(`  ⚠ Skipping missing: ${dir}/`);
     continue;
   }
-  archive.directory(full, `${THEME_DIR}/${dir}`);
+  archive.directory(full, `${THEME_DIR}/${dir}`, (entry) => ({ ...entry, mode: 0o644 }));
 }
 
 // style.css, every root PHP template and the optional extras.
 for (const file of fs.readdirSync(ROOT)) {
   const extra = ['screenshot.png', 'screenshot.jpg', 'readme.txt', 'README.md', 'LICENSE'].includes(file);
   if (file === 'style.css' || file.endsWith('.php') || extra) {
-    archive.file(path.join(ROOT, file), { name: `${THEME_DIR}/${file}` });
+    archive.file(path.join(ROOT, file), { name: `${THEME_DIR}/${file}`, mode: 0o644 });
   }
 }
 
