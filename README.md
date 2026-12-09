@@ -60,17 +60,20 @@ Run it from the theme folder of a git clone, because the release zip doesn't inc
 1. **Apps → Add New.** The title is the app name, the editor is the Overview text, the excerpt is the short description, and the featured image is the banner.
 2. **Folders** box: tick one or more folders.
 3. **App details** box (under the editor): icon, package name, GitHub URL, features and screenshots.
-   - **Versions:** **Add version** adds a row at the top. **Select APK** opens the Media Library, where you upload the `.apk`. Row 1 is always the latest version.
+   - **Versions:** **Add version** adds a row at the top. Row 1 is always the latest version. Each row gets its APK in one of two ways:
+     - **Select APK** opens the Media Library, where you upload the `.apk`, or
+     - **Or download URL** takes a link to an APK hosted somewhere else, usually a GitHub release asset. Nothing is stored on your site. See [Hosting APKs on GitHub releases](#hosting-apks-on-github-releases).
    - Install steps (optional; empty uses the defaults from Theme Settings → App page) and changelog.
-4. **Publish.** File size and SHA-256 are read from the APK, and the theme counts downloads.
+4. **Publish.** The theme reads the file size and SHA-256 (from the uploaded APK, or from GitHub for a release URL) and counts downloads.
 
-To release an update, add a new row at the top of **Versions** with the new APK and click **Update**. Older versions stay on the app's Downloads tab.
+To release an update, add a new row at the top of **Versions** with the new APK or download URL and click **Update**. Older versions stay on the app's Downloads tab.
 
 Folder colours are set on **Apps → Folders** (add or edit a folder → **Folder colour**).
 
 ## Downloads
 
-- Download links look like `/download/{app}/` (latest) or `/download/{app}/{version}/`. They redirect to the file in `uploads/apk/` and count one download per real GET request. Bots, HEAD requests and editors aren't counted.
+- Download links look like `/download/{app}/` (latest) or `/download/{app}/{version}/`. They count one download per real GET request, then redirect to the uploaded file in `uploads/apk/` or to the version's download URL. Bots, HEAD requests and logged-in users who can edit the app aren't counted, so test counting in a private window.
+- The server rules below are only needed for **uploaded** APKs. Downloads from GitHub get their headers from GitHub.
 - **Apache / LiteSpeed:** the theme writes `uploads/apk/.htaccess`, so nothing else is needed:
 
   ```apache
@@ -94,6 +97,30 @@ Folder colours are set on **Apps → Folders** (add or edit a folder → **Folde
   ```
 
   The PHP-FPM rules you already use for WordPress stay the same.
+
+### Hosting APKs on GitHub releases
+
+APK uploads fill up the server's storage as you add apps and versions. Instead, attach each APK to a GitHub release of the app's repository and link to it. Visitors still use your `/download/…` links, so downloads are still counted. The file itself comes from GitHub.
+
+**Add a version:**
+
+1. In the app's repository, create a release (for example tag `v1.2.0`) and attach the `.apk` as a release asset.
+2. Copy the asset's link from the release page. It looks like:
+   `https://github.com/{owner}/{repo}/releases/download/v1.2.0/MyApp-1.2.0.apk`
+3. In the app, click **Add version**, fill in the version details, paste the link into **Or download URL**, leave **Select APK** empty, and click **Update**.
+
+When you click **Update**, the theme looks the link up once in the GitHub API and saves the asset's size and SHA-256 (GitHub's `digest`). Nothing is downloaded, and pages never call GitHub.
+
+**Good to know:**
+
+- If a row has both an uploaded APK and a URL, the uploaded APK is used. To switch a row to GitHub, remove its APK.
+- The URL must be `https`. Any other host works too, but the theme only reads the size, from the `Content-Length` header, and the SHA-256 shows "—".
+- A `…/releases/latest/download/{file}` link always points to the newest release, so it's looked up again every time you save the app. Links to a specific tag are looked up once.
+- The repository must be public. GitHub doesn't serve release assets from private repositories to visitors.
+- The lookup uses GitHub's API without a token, which allows 60 requests an hour from your server's IP. Each new link is one request when you save, which is plenty for normal use.
+- If you delete a release on GitHub, its download link on your site breaks.
+
+**Move existing apps off uploads:** for each version, upload the same APK to a GitHub release, paste the asset link into **Or download URL**, remove the APK from the row and click **Update**. Check that the size and SHA-256 on the Downloads tab haven't changed. Then delete the APK from the Media Library to free the space. Download counts are kept, because they're stored on the app.
 
 ## wp-config.php constants (optional)
 
