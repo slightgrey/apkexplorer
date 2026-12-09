@@ -51,7 +51,7 @@ final class GitHubImporter {
 	 * @return array{id: int, versions: int, screenshots: int, icon: bool}|WP_Error
 	 */
 	public static function import( string $url, int $folder_id ) {
-		@set_time_limit( 120 ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- may be disabled on the host.
+		self::allow_time( 120 );
 
 		$parsed = GitHub::parse_repo( $url );
 		if ( ! $parsed ) {
@@ -207,7 +207,7 @@ final class GitHubImporter {
 	 * @return array{added: string[]}|WP_Error
 	 */
 	public static function sync( int $post_id ) {
-		@set_time_limit( 120 ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- may be disabled on the host.
+		self::allow_time( 120 );
 
 		$app    = Settings::app( $post_id );
 		$parsed = GitHub::parse_repo( (string) $app['github_url'] );
@@ -735,6 +735,18 @@ final class GitHubImporter {
 			}
 		}
 		return $out;
+	}
+
+	/**
+	 * Give this request at least $seconds to run. Never lowers a higher (or unlimited) limit set on the host.
+	 *
+	 * @param int $seconds Minimum seconds.
+	 */
+	private static function allow_time( int $seconds ): void {
+		$current = (int) ini_get( 'max_execution_time' );
+		if ( 0 !== $current && $current < $seconds ) {
+			@set_time_limit( $seconds ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- may be disabled on the host.
+		}
 	}
 
 	/**
