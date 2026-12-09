@@ -96,7 +96,12 @@ for (const dir of dirs) {
     if (dir !== 'languages') console.warn(`  ⚠ Skipping missing: ${dir}/`);
     continue;
   }
-  archive.directory(full, `${THEME_DIR}/${dir}`, (entry) => ({ ...entry, mode: 0o644 }));
+  // Folders need 0755: a 0644 folder can't be entered, so PHP can't load the classes inside
+  // (unzip on the server keeps these modes). Files get 0644.
+  archive.directory(full, `${THEME_DIR}/${dir}`, (entry) => ({
+    ...entry,
+    mode: entry.type === 'directory' || entry.stats?.isDirectory() ? 0o755 : 0o644,
+  }));
 }
 
 // style.css, every root PHP template and the optional extras.
