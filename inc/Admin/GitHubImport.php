@@ -1,7 +1,10 @@
 <?php
 /**
- * Apps → Fetch From GitHub (create a draft app from a public repository) and the "GitHub" side box
+ * Apps → Fetch From GitHub (create draft apps from public repositories) and the "GitHub" side box
  * with "Update from GitHub" on the app screen. The work is done by APKX\GitHubImporter.
+ *
+ * The page imports a list of repositories in the browser (assets/js/github-import.js), one
+ * request to apkx/v1/github/import per repository (Rest\GitHubController), with a progress bar.
  *
  * @package apkexplorer
  * @author  Vincent Layte (https://vincelayte.me/)
@@ -22,18 +25,24 @@ defined( 'ABSPATH' ) || exit;
 final class GitHubImport {
 
 	// Not "apkx-…": Menu::highlight() claims those slugs for the APK Explorer settings menu.
-	private const PAGE        = 'apkx_github_fetch';
-	private const IMPORT      = 'apkx_github_import';
-	private const SYNC        = 'apkx_github_sync';
-	private const NOTICE      = 'apkx_github_notice_';
-	private const NOTICE_TTL  = 60;
+	private const PAGE       = 'apkx_github_fetch';
+	private const SYNC       = 'apkx_github_sync';
+	private const NOTICE     = 'apkx_github_notice_';
+	private const NOTICE_TTL = 60;
+
+	/**
+	 * Hook suffix of the page.
+	 *
+	 * @var string
+	 */
+	private string $hook = '';
 
 	/**
 	 * Register hooks.
 	 */
 	public function hooks(): void {
 		add_action( 'admin_menu', [ $this, 'menu' ] );
-		add_action( 'admin_post_' . self::IMPORT, [ $this, 'handle_import' ] );
+		add_action( 'admin_enqueue_scripts', [ $this, 'assets' ] );
 		add_action( 'admin_post_' . self::SYNC, [ $this, 'handle_sync' ] );
 		add_action( 'add_meta_boxes_' . PostTypes::APP, [ $this, 'add_box' ] );
 		add_action( 'admin_notices', [ $this, 'notices' ] );
@@ -43,7 +52,7 @@ final class GitHubImport {
 	 * Apps → Fetch From GitHub.
 	 */
 	public function menu(): void {
-		add_submenu_page(
+		$this->hook = (string) add_submenu_page(
 			'edit.php?post_type=' . PostTypes::APP,
 			__( 'Fetch From GitHub', 'apkexplorer' ),
 			__( 'Fetch From GitHub', 'apkexplorer' ),
@@ -54,26 +63,73 @@ final class GitHubImport {
 	}
 
 	/**
-	 * The form.
+	 * The page's script, with the REST URLs, nonce and texts.
+	 *
+	 * @param string $hook Admin page hook.
+	 */
+	public function assets( string $hook ): void {
+		if ( '' === $this->hook || $hook !== $this->hook ) {
+			return;
+		}
+		wp_enqueue_script( 'apkx-github-import', get_template_directory_uri() . '/assets/js/github-import.js', [], APKX_VERSION, true );
+		wp_add_inline_script(
+			'apkx-github-import',
+			'window.APKXGitHubImport=' . wp_json_encode(
+				[
+					'import' => esc_url_raw( rest_url( 'apkx/v1/github/import' ) ),
+					'limits' => esc_url_raw( rest_url( 'apkx/v1/github/limits' ) ),
+					'nonce'  => wp_create_nonce( 'wp_rest' ),
+					'calls'  => 4, // API requests per import.
+					'i18n'   => [
+						'found'      => __( '%d repositories found', 'apkexplorer' ),
+						'none'       => __( 'No GitHub repositories found yet. Paste URLs or owner/repo, one per line.', 'apkexplorer' ),
+						'wildcard'   => __( 'not one repository (skipped)', 'apkexplorer' ),
+						'waiting'    => __( 'Waiting', 'apkexplorer' ),
+						'working'    => __( 'Fetching from GitHub…', 'apkexplorer' ),
+						'done'       => __( 'Draft created', 'apkexplorer' ),
+						'details'    => __( '%1$d versions, %2$d screenshots', 'apkexplorer' ),
+						'noIcon'     => __( 'no icon image in the repo', 'apkexplorer' ),
+						'exists'     => __( 'Already on the site', 'apkexplorer' ),
+						'failed'     => __( 'Failed', 'apkexplorer' ),
+						'skipped'    => __( 'Not started', 'apkexplorer' ),
+						'stopped'    => __( 'Stopped.', 'apkexplorer' ),
+						'rateStop'   => __( 'Stopped: GitHub rate limit reached. Run the same list again later; apps already imported are skipped.', 'apkexplorer' ),
+						'timeout'    => __( 'No answer from the server. It may still have finished: check Apps, then run the list again (apps already imported are skipped).', 'apkexplorer' ),
+						'progress'   => __( '%1$d of %2$d', 'apkexplorer' ),
+						'summary'    => __( 'Finished: %1$d created, %2$d already on the site, %3$d failed.', 'apkexplorer' ),
+						'rate'       => __( 'GitHub requests left this hour: %1$d of %2$d (resets %3$s).', 'apkexplorer' ),
+						'rateNeed'   => __( 'This list needs about %1$d requests but only %2$d are left until %3$s, so it will stop part-way. Add a token (APKX_GITHUB_TOKEN) or import fewer at a time.', 'apkexplorer' ),
+						'leave'      => __( 'An import is running. Leave anyway?', 'apkexplorer' ),
+						'open'       => __( 'Edit', 'apkexplorer' ),
+						'confirm'    => __( 'Create %d draft apps from GitHub?', 'apkexplorer' ),
+					],
+				]
+			) . ';',
+			'before'
+		);
+	}
+
+	/**
+	 * The page. Works with the script above; without JavaScript it shows a note.
 	 */
 	public function render(): void {
 		if ( ! current_user_can( 'edit_posts' ) ) {
 			return;
 		}
-		$last = isset( $_GET['repo'] ) ? esc_url_raw( wp_unslash( $_GET['repo'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- refills the form after an error.
 		?>
-		<div class="wrap">
+		<div class="wrap" id="apkx-gh">
 			<h1><?php esc_html_e( 'Fetch From GitHub', 'apkexplorer' ); ?></h1>
-			<p><?php esc_html_e( 'Create an app from a public GitHub repository. The newest 10 releases that have an .apk file become its versions; downloads go straight to GitHub, so no APK is stored on this site.', 'apkexplorer' ); ?></p>
+			<p><?php esc_html_e( 'Create draft apps from public GitHub repositories. The newest 10 releases with an .apk file become each app’s versions; downloads go straight to GitHub, so no APK is stored on this site.', 'apkexplorer' ); ?></p>
+			<noscript><div class="notice notice-error"><p><?php esc_html_e( 'This page needs JavaScript.', 'apkexplorer' ); ?></p></div></noscript>
 
-			<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
-				<input type="hidden" name="action" value="<?php echo esc_attr( self::IMPORT ); ?>">
-				<?php wp_nonce_field( self::IMPORT ); ?>
+			<form id="apkx-gh-form">
 				<table class="form-table" role="presentation">
 					<tr>
-						<th scope="row"><label for="apkx-gh-url"><?php esc_html_e( 'GitHub repository URL', 'apkexplorer' ); ?></label></th>
+						<th scope="row"><label for="apkx-gh-repos"><?php esc_html_e( 'GitHub repositories', 'apkexplorer' ); ?></label></th>
 						<td>
-							<input type="url" name="repo" id="apkx-gh-url" class="regular-text code" required placeholder="https://github.com/owner/repo" value="<?php echo esc_attr( $last ); ?>">
+							<textarea id="apkx-gh-repos" class="large-text code" rows="10" required placeholder="https://github.com/TeamNewPipe/NewPipe&#10;beemdevelopment/Aegis&#10;Seal: video downloader (JunkFood02/Seal)"></textarea>
+							<p class="description"><?php esc_html_e( 'One per line: a github.com URL, owner/repo, or any line with (owner/repo) in it. Other lines are ignored.', 'apkexplorer' ); ?></p>
+							<p id="apkx-gh-found" class="description" aria-live="polite"></p>
 						</td>
 					</tr>
 					<tr>
@@ -93,52 +149,43 @@ final class GitHubImport {
 								]
 							);
 							?>
+							<p class="description"><?php esc_html_e( 'Every app in this list goes into this folder. Import each category as its own list.', 'apkexplorer' ); ?></p>
 						</td>
 					</tr>
 				</table>
-				<?php submit_button( __( 'Fetch and create draft', 'apkexplorer' ) ); ?>
+				<p class="submit">
+					<button type="submit" class="button button-primary" id="apkx-gh-start"><?php esc_html_e( 'Fetch and create drafts', 'apkexplorer' ); ?></button>
+					<button type="button" class="button" id="apkx-gh-stop" hidden><?php esc_html_e( 'Stop after this one', 'apkexplorer' ); ?></button>
+				</p>
 			</form>
+
+			<p id="apkx-gh-rate" class="description"></p>
+
+			<div id="apkx-gh-run" hidden>
+				<p>
+					<progress id="apkx-gh-bar" max="1" value="0" style="width:100%;max-width:40rem;height:1.25rem"></progress><br>
+					<strong id="apkx-gh-count" aria-live="polite"></strong>
+				</p>
+				<div id="apkx-gh-message" class="notice inline" hidden><p></p></div>
+				<table class="widefat striped" style="max-width:60rem">
+					<thead><tr>
+						<th scope="col"><?php esc_html_e( 'Repository', 'apkexplorer' ); ?></th>
+						<th scope="col"><?php esc_html_e( 'Status', 'apkexplorer' ); ?></th>
+					</tr></thead>
+					<tbody id="apkx-gh-rows"></tbody>
+				</table>
+			</div>
 
 			<h2><?php esc_html_e( 'What is imported', 'apkexplorer' ); ?></h2>
 			<ul class="ul-disc">
 				<li><?php esc_html_e( 'Title, short description, overview (the README), icon, banner and phone screenshots. Fastlane / F-Droid metadata is used when the repository has it.', 'apkexplorer' ); ?></li>
 				<li><?php esc_html_e( 'Package name and minimum Android version from app/build.gradle(.kts), and features from the repository topics.', 'apkexplorer' ); ?></li>
 				<li><?php esc_html_e( 'Versions with their release notes, size and SHA-256. Drafts and pre-releases are skipped.', 'apkexplorer' ); ?></li>
-				<li><?php esc_html_e( 'The app is saved as a draft and opens for review. Later, “Update from GitHub” on the app adds new releases.', 'apkexplorer' ); ?></li>
+				<li><?php esc_html_e( 'Each app is saved as a draft for review. Repositories already on the site are skipped. Later, “Update from GitHub” on an app adds its new releases.', 'apkexplorer' ); ?></li>
 			</ul>
-			<p class="description"><?php esc_html_e( 'Without a token GitHub allows 60 requests an hour; an import uses about 4. Define APKX_GITHUB_TOKEN in wp-config.php for more. Respect each project’s license when you republish it.', 'apkexplorer' ); ?></p>
+			<p class="description"><?php esc_html_e( 'Each import uses 4 GitHub API requests. Without a token GitHub allows 60 an hour (about 15 imports); define APKX_GITHUB_TOKEN in wp-config.php for 5,000. Respect each project’s license when you republish it.', 'apkexplorer' ); ?></p>
 		</div>
 		<?php
-	}
-
-	/**
-	 * Form handler: import, then open the new draft.
-	 */
-	public function handle_import(): void {
-		check_admin_referer( self::IMPORT );
-		if ( ! current_user_can( 'edit_posts' ) || ! current_user_can( 'upload_files' ) ) {
-			wp_die( esc_html__( 'You are not allowed to create apps.', 'apkexplorer' ), 403 );
-		}
-		$url    = isset( $_POST['repo'] ) ? esc_url_raw( trim( wp_unslash( $_POST['repo'] ) ) ) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- esc_url_raw.
-		$folder = isset( $_POST['folder'] ) ? absint( $_POST['folder'] ) : 0;
-
-		$result = GitHubImporter::import( $url, $folder );
-		if ( is_wp_error( $result ) ) {
-			$data = $result->get_error_data();
-			self::flash( 'error', $result->get_error_message(), is_array( $data ) ? (string) ( $data['edit'] ?? '' ) : '' );
-			wp_safe_redirect( add_query_arg( 'repo', rawurlencode( $url ), admin_url( 'edit.php?post_type=' . PostTypes::APP . '&page=' . self::PAGE ) ) );
-			exit;
-		}
-
-		$message = sprintf(
-			/* translators: 1: number of versions, 2: number of screenshots. */
-			__( 'Imported from GitHub as a draft: %1$d version(s) and %2$d screenshot(s). Check the details, then Publish.', 'apkexplorer' ),
-			$result['versions'],
-			$result['screenshots']
-		);
-		self::flash( 'success', $message );
-		wp_safe_redirect( (string) get_edit_post_link( $result['id'], 'raw' ) );
-		exit;
 	}
 
 	/**

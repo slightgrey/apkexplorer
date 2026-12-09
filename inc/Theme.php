@@ -43,6 +43,7 @@ final class Theme {
 		( new Rest\CommentsController() )->hooks();
 		( new Rest\TreeController() )->hooks();
 		( new Rest\SettingsController() )->hooks();
+		( new Rest\GitHubController() )->hooks();
 		( new Updater() )->hooks();
 
 		if ( is_admin() ) {

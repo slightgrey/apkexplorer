@@ -30,6 +30,9 @@ final class GitHubImporter {
 	private const MAX_SHOTS    = 8;
 	private const MAX_NOTES    = 20;
 
+	/** API calls an import makes after the repo lookup: releases, file tree, README. */
+	private const CALLS_AFTER_REPO = 3;
+
 	/** Fastlane / F-Droid metadata folders, in order. */
 	private const FASTLANE = [ 'fastlane/metadata/android/en-US', 'metadata/en-US', 'fastlane/metadata/android/en' ];
 
@@ -45,7 +48,7 @@ final class GitHubImporter {
 	 *
 	 * @param string $url       Repository URL.
 	 * @param int    $folder_id Folder term ID (0 = none).
-	 * @return array{id: int, versions: int, screenshots: int}|WP_Error
+	 * @return array{id: int, versions: int, screenshots: int, icon: bool}|WP_Error
 	 */
 	public static function import( string $url, int $folder_id ) {
 		@set_time_limit( 120 ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- may be disabled on the host.
@@ -61,6 +64,22 @@ final class GitHubImporter {
 		}
 		if ( ! empty( $repo['private'] ) ) {
 			return new WP_Error( 'apkx_github_private', __( 'This repository is private. Only public repositories can be imported.', 'apkexplorer' ) );
+		}
+
+		// The file list and README calls fail quietly (they're optional), so running out of requests
+		// part-way would create a half-empty draft. Stop now if the rest of the import can't finish.
+		$rate = GitHub::last_rate();
+		if ( $rate && $rate['remaining'] < self::CALLS_AFTER_REPO ) {
+			return new WP_Error(
+				'apkx_github_rate',
+				sprintf(
+					/* translators: 1: requests left, 2: time. */
+					__( 'Only %1$d GitHub requests are left until %2$s, not enough to import this app (it needs 3 more). Nothing was created. A token (APKX_GITHUB_TOKEN in wp-config.php) raises the limit to 5,000 an hour.', 'apkexplorer' ),
+					$rate['remaining'],
+					wp_date( get_option( 'time_format' ), $rate['reset'] )
+				),
+				[ 'status' => 429 ]
+			);
 		}
 
 		// Canonical names (the URL may use another case or an old name that GitHub redirects).
@@ -175,6 +194,7 @@ final class GitHubImporter {
 			'id'          => (int) $post_id,
 			'versions'    => count( $rows ),
 			'screenshots' => count( $shots ),
+			'icon'        => (bool) $icon,
 		];
 	}
 

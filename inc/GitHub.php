@@ -24,6 +24,48 @@ final class GitHub {
 	private const NAME    = '/^[A-Za-z0-9_.-]{1,100}$/';
 
 	/**
+	 * Rate limit from the last API response: remaining, limit, reset (Unix time).
+	 *
+	 * @var array{remaining: int, limit: int, reset: int}|null
+	 */
+	private static ?array $rate = null;
+
+	/**
+	 * Rate limit seen on the last API response (null before any call).
+	 *
+	 * @return array{remaining: int, limit: int, reset: int}|null
+	 */
+	public static function last_rate(): ?array {
+		return self::$rate;
+	}
+
+	/**
+	 * The core API rate limit right now (this call doesn't count against it).
+	 *
+	 * @return array{remaining: int, limit: int, reset: int, token: bool}|WP_Error
+	 */
+	public static function limits() {
+		$data = self::api( 'rate_limit' );
+		if ( is_wp_error( $data ) ) {
+			return $data;
+		}
+		$core = (array) ( $data['resources']['core'] ?? [] );
+		return [
+			'remaining' => (int) ( $core['remaining'] ?? 0 ),
+			'limit'     => (int) ( $core['limit'] ?? 0 ),
+			'reset'     => (int) ( $core['reset'] ?? 0 ),
+			'token'     => self::has_token(),
+		];
+	}
+
+	/**
+	 * Whether APKX_GITHUB_TOKEN is set.
+	 */
+	public static function has_token(): bool {
+		return defined( 'APKX_GITHUB_TOKEN' ) && '' !== (string) constant( 'APKX_GITHUB_TOKEN' );
+	}
+
+	/**
 	 * Owner and repo from a github.com URL ("https://github.com/o/r", ".git" and extra path allowed).
 	 *
 	 * @param string $url URL.
@@ -58,7 +100,7 @@ final class GitHub {
 			'X-GitHub-Api-Version' => '2022-11-28',
 			'User-Agent'           => 'apkexplorer',
 		];
-		if ( defined( 'APKX_GITHUB_TOKEN' ) && '' !== (string) constant( 'APKX_GITHUB_TOKEN' ) ) {
+		if ( self::has_token() ) {
 			$headers['Authorization'] = 'Bearer ' . constant( 'APKX_GITHUB_TOKEN' );
 		}
 
@@ -75,11 +117,26 @@ final class GitHub {
 
 		$code = (int) wp_remote_retrieve_response_code( $response );
 		$body = (string) wp_remote_retrieve_body( $response );
+		if ( '' !== (string) wp_remote_retrieve_header( $response, 'x-ratelimit-limit' ) ) {
+			self::$rate = [
+				'remaining' => (int) wp_remote_retrieve_header( $response, 'x-ratelimit-remaining' ),
+				'limit'     => (int) wp_remote_retrieve_header( $response, 'x-ratelimit-limit' ),
+				'reset'     => (int) wp_remote_retrieve_header( $response, 'x-ratelimit-reset' ),
+			];
+		}
 		if ( 404 === $code ) {
 			return new WP_Error( 'apkx_github_404', __( 'Not found on GitHub. Check the URL; only public repositories work.', 'apkexplorer' ) );
 		}
 		if ( 429 === $code || ( 403 === $code && '0' === (string) wp_remote_retrieve_header( $response, 'x-ratelimit-remaining' ) ) ) {
-			return new WP_Error( 'apkx_github_rate', __( 'GitHub rate limit reached (60 requests an hour without a token). Try again later, or define APKX_GITHUB_TOKEN in wp-config.php.', 'apkexplorer' ) );
+			$reset = self::$rate['reset'] ?? 0;
+			return new WP_Error(
+				'apkx_github_rate',
+				$reset
+					/* translators: %s: time. */
+					? sprintf( __( 'GitHub rate limit reached. It resets at %s. A token (APKX_GITHUB_TOKEN in wp-config.php) raises the limit from 60 to 5,000 requests an hour.', 'apkexplorer' ), wp_date( get_option( 'time_format' ), $reset ) )
+					: __( 'GitHub rate limit reached. Try again later, or define APKX_GITHUB_TOKEN in wp-config.php for 5,000 requests an hour.', 'apkexplorer' ),
+				[ 'status' => 429 ]
+			);
 		}
 		if ( 200 !== $code ) {
 			/* translators: %d: HTTP status code. */

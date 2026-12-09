@@ -72,7 +72,19 @@ Folder colours are set on **Apps → Folders** (add or edit a folder → **Folde
 
 ### Fetch an app from GitHub
 
-**Apps → Fetch From GitHub** creates an app from any public GitHub repository, including other people's. Enter the repository URL (`https://github.com/owner/repo`), pick a folder and click **Fetch and create draft**. The app is saved as a **draft** and its edit screen opens, so you can check it before you click **Publish**.
+**Apps → Fetch From GitHub** creates apps from public GitHub repositories, including other people's. Paste the repositories one per line, pick a folder and click **Fetch and create drafts**. Each line can be:
+
+- a URL: `https://github.com/TeamNewPipe/NewPipe` (extra path such as `/releases` is fine)
+- `owner/repo`: `beemdevelopment/Aegis`
+- any line with `(owner/repo)` in it: `Seal: video downloader (JunkFood02/Seal)`. So a list copied from a README or a chat works as it is, and headings and other lines are ignored.
+
+As you type, the page shows how many repositories it found. Duplicates are dropped, and wildcards like `FossifyOrg/*` are flagged and skipped. The repositories are imported one at a time, with a progress bar and a status for each:
+
+- **Draft created**, with an Edit link and the number of versions and screenshots;
+- **Already on the site**, with a link to that app;
+- **Failed**, with the reason (for example, no release has an `.apk`).
+
+**Stop after this one** stops after the repository being imported. Every app is saved as a **draft**, so check each one before you click **Publish**. All apps in a list go into the chosen folder, so import each category as its own list. Running the same list again is safe, because apps that are already on the site are skipped.
 
 | App field | Comes from |
 |---|---|
@@ -90,7 +102,7 @@ Folder colours are set on **Apps → Folders** (add or edit a folder → **Folde
 
 **Update from GitHub:** every app with a GitHub URL gets a **GitHub** box beside the editor. **Update from GitHub** adds any new releases (from the newest 10) to the top of Versions and changes nothing else, so your edits to the text, images and folders stay. Save your edits before you click it.
 
-GitHub allows 60 API requests an hour without a token. An import uses 4 and an update uses 1. Define `APKX_GITHUB_TOKEN` (see [Updates](#updates)) if you need more.
+GitHub allows 60 API requests an hour without a token (per server IP, shared with anything else on it). An import uses 4 and an update uses 1, so about 15 imports an hour. The page shows how many requests are left, warns before a list that won't fit, and stops cleanly when the limit is reached: an app is never half-imported. Run the same list again after the reset time shown. Define `APKX_GITHUB_TOKEN` (see [Updates](#updates)) for 5,000 an hour.
 
 When you republish someone else's app, follow the project's license and keep the GitHub link, which shows as the app's source.
 
