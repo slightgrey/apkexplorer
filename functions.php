@@ -10,7 +10,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'APKX_VERSION', '1.2.0' );
+define( 'APKX_VERSION', '1.3.0' );
 define( 'APKX_DIR', __DIR__ );
 
 $apkx_autoload = __DIR__ . '/vendor/autoload.php';
