@@ -72,19 +72,29 @@ Folder colours are set on **Apps → Folders** (add or edit a folder → **Folde
 
 ### Fetch an app from GitHub
 
-**Apps → Fetch From GitHub** creates apps from public GitHub repositories, including other people's. Paste the repositories one per line, pick a folder and click **Fetch and create drafts**. Each line can be:
+**Apps → Fetch From GitHub** creates apps from public GitHub repositories, including other people's, in batches. Each app is imported in its own background (AJAX) request, so a long list doesn't time out the page.
 
-- a URL: `https://github.com/TeamNewPipe/NewPipe` (extra path such as `/releases` is fine)
-- `owner/repo`: `beemdevelopment/Aegis`
-- any line with `(owner/repo)` in it: `Seal: video downloader (JunkFood02/Seal)`. So a list copied from a README or a chat works as it is, and headings and other lines are ignored.
+**Batch import, step by step:**
 
-As you type, the page shows how many repositories it found. Duplicates are dropped, and wildcards like `FossifyOrg/*` are flagged and skipped. The repositories are imported one at a time, with a progress bar and a status for each:
+1. **Paste the list** into **GitHub repositories**, one repository per line. Each line can be:
+   - a URL: `https://github.com/TeamNewPipe/NewPipe` (extra path such as `/releases` is fine)
+   - `owner/repo`: `beemdevelopment/Aegis`
+   - any line with `(owner/repo)` in it: `Seal: video downloader (JunkFood02/Seal)`. So a list copied from a README or a chat works as it is; headings, blank lines and other text are ignored.
 
-- **Draft created**, with an Edit link and the number of versions and screenshots;
-- **Already on the site**, with a link to that app;
-- **Failed**, with the reason (for example, no release has an `.apk`).
+   As you type, the page shows how many repositories it found. Duplicates (in any letter case) are dropped. Wildcards like `FossifyOrg/*` are flagged and skipped, because they aren't one repository: add each repository of such a project as its own line.
+2. **Pick a folder.** Every app in the list goes into it, so import each category as its own list (or pick **— No folder —** and sort them later).
+3. **Click Fetch and create drafts** and confirm. If the list needs more GitHub requests than are left this hour, the confirmation says so first (see the rate limit below).
+4. **Keep the tab open** while it runs. The repositories are imported one at a time, with a progress bar ("3 of 24") and a status for each:
+   - **Draft created**, with an **Edit** link and the number of versions and screenshots (and "no icon image in the repo" when none was found);
+   - **Already on the site**, with a link to that app;
+   - **Failed**, with the reason (for example, no release has an `.apk`, or the repository is private or doesn't exist). The list carries on with the next one;
+   - **Not started**, for the rest of the list after you stop it or the rate limit is reached.
 
-**Stop after this one** stops after the repository being imported. Every app is saved as a **draft**, so check each one before you click **Publish**. All apps in a list go into the chosen folder, so import each category as its own list. Running the same list again is safe, because apps that are already on the site are skipped.
+   **Stop after this one** finishes the repository being imported, then stops. Leaving the page during an import asks first. At the end, a summary shows how many were created, already on the site and failed.
+5. **Review the drafts** under **Apps** (filter by **Drafts**). Check the title, description, icon and screenshots, fill in anything left empty (often the package name), then click **Publish**.
+6. **Run the same list again** whenever you like: after a rate-limit stop, after a failure you've fixed, or to pick up new apps added to the list. Apps that are already on the site are skipped, so nothing is duplicated.
+
+An import usually takes 10–60 seconds, depending on how many images the repository has. The page waits up to 3 minutes for each one. If the server doesn't answer in time, the row says it may still have finished: check **Apps**, then run the list again. The server must allow each request enough time: the importer raises PHP's time limit to at least 120 seconds when it can (it never lowers a higher one), and the web server's timeout (for example nginx `fastcgi_read_timeout`) should be at least as long.
 
 | App field | Comes from |
 |---|---|
