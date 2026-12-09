@@ -16,6 +16,7 @@ use APKX\AppData;
 use APKX\Assets;
 use APKX\Boot;
 use APKX\PostTypes;
+use APKX\RemoteApk;
 use APKX\Schema;
 use APKX\Settings;
 
@@ -167,12 +168,17 @@ final class AppMetaBox {
 		$clean = Sanitizer::section( 'app', $input );
 		update_post_meta( $post_id, SettingsRegistry::APP_META, wp_slash( $clean ) );
 
-		// Hash new APKs now, so the first visitor doesn't wait for it.
+		// Hash new APKs now, so the first visitor doesn't wait for it; look up size and SHA-256
+		// of rows that download from a URL instead (GitHub release assets).
+		$urls = [];
 		foreach ( (array) ( $clean['versions'] ?? [] ) as $row ) {
 			if ( ! empty( $row['file'] ) ) {
 				AppData::sha256( (int) $row['file'] );
+			} elseif ( ! empty( $row['url'] ) ) {
+				$urls[] = (string) $row['url'];
 			}
 		}
+		RemoteApk::refresh( $post_id, $urls );
 		Settings::flush();
 		AppData::flush();
 	}

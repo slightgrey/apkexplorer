@@ -94,8 +94,21 @@ final class AppData {
 			if ( ! is_array( $row ) ) {
 				continue;
 			}
-			$file       = (int) ( $row['file'] ?? 0 );
-			$size       = $file ? self::file_size( $file ) : 0;
+			// An uploaded APK wins; otherwise a remote URL (e.g. a GitHub release asset).
+			$file = (int) ( $row['file'] ?? 0 );
+			$url  = ! $file && RemoteApk::valid( $row['url'] ?? '' ) ? (string) $row['url'] : '';
+			if ( $file ) {
+				$size = self::file_size( $file );
+				$sha  = self::sha256( $file );
+			} elseif ( '' !== $url ) {
+				$info = RemoteApk::info( $post_id, $url );
+				$size = $info['size'];
+				$sha  = $info['sha256'];
+			} else {
+				$size = 0;
+				$sha  = '';
+			}
+			$has        = $file || '' !== $url;
 			$versions[] = [
 				'version'      => (string) ( $row['version'] ?? '' ),
 				'version_code' => (int) ( $row['version_code'] ?? 0 ),
@@ -103,10 +116,10 @@ final class AppData {
 				'min_sdk'      => (int) ( $row['min_sdk'] ?? 0 ),
 				'size_bytes'   => $size,
 				'size_human'   => $size ? size_format( $size, 1 ) : '',
-				'sha256'       => $file ? self::sha256( $file ) : '',
+				'sha256'       => $sha,
 				'notes'        => (string) ( $row['notes'] ?? '' ),
-				'download_url' => $file ? self::download_path( $post, (string) ( $row['version'] ?? '' ) ) : '',
-				'has_file'     => (bool) $file,
+				'download_url' => $has ? self::download_path( $post, (string) ( $row['version'] ?? '' ) ) : '',
+				'has_file'     => $has,
 			];
 		}
 		$latest = $versions[0] ?? null;

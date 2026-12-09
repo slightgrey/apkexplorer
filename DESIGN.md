@@ -434,11 +434,12 @@ All the app's fields live in **one object meta, `_apkx_app`**. It's registered w
 | `features` | list | One per line; shown as chips |
 | `screenshots` | **gallery** (new type) | Attachment IDs in order; phone screenshots |
 | `install_steps` | repeater: `title` text, `body` textarea, `image` image | Optional; empty uses Settings → App page defaults |
-| `versions` | repeater: `version` text, `version_code` number, `date` **date** (new type), `file` **file** (new type, `.apk` only), `min_sdk` select (21…35), `notes` textarea | **Row 1 is the latest version.** No top-level version fields exist, so there's only one source of truth |
+| `versions` | repeater: `version` text, `version_code` number, `date` **date** (new type), `file` **file** (new type, `.apk` only), `url` url (an https download URL, e.g. a GitHub release asset; used when `file` is empty), `min_sdk` select (21…35), `notes` textarea | **Row 1 is the latest version.** No top-level version fields exist, so there's only one source of truth |
 | `changelog` | editor | If filled in, it wins over the per-version notes |
 
 - **Min SDK** is stored as an int (`26`). `src/lib/format.js` turns it into "Android 8.0 (26)", "26 (8.0)" or "Android 8.0+" as each spot needs.
 - **Computed, never typed in**: when an APK attachment is first used in a `versions` row, the theme stores its SHA-256 in attachment meta `_apkx_sha256` (computed once with `hash_file`). The size is read with `filesize( get_attached_file() )`. Neither is part of the form, so the meta box can't overwrite them.
+- **Remote APKs** (`url` rows, `inc/RemoteApk.php`): nothing is stored on the site. When the app is saved, the theme looks each new URL up once and keeps the result in the app's post meta `_apkx_remote` (`md5(url) → { url, size, sha256, checked }`). For `github.com/{owner}/{repo}/releases/download/{tag}/{name}` (or `…/releases/latest/download/{name}`) it reads the asset's `size` and `digest` from the GitHub REST API. For other hosts it reads only the size, from `Content-Length` on a HEAD request. `/releases/latest/` URLs are looked up again on every save. Pages never make these requests.
 - **`_apkx_downloads`** (int) is separate meta, so saving the meta box never resets it. It's registered with `register_post_meta` with `show_in_rest: false`, and only the download route (§11) changes it.
 - **Uploads**:
   - `upload_mimes` adds `apk => application/vnd.android.package-archive` for users who can `edit_posts`.
@@ -509,9 +510,9 @@ The meta box keeps the James Kellie `AppointmentMetaBox` save rules (a nonce, au
 - The boot JSON and the SPA JSON **never** contain captcha secrets, the SMTP password or Custom Code.
 
 ### 11.2 Downloads: `GET /download/:slug/[:version/]`
-1. Find the app by slug. The version, if given, must match a `versions` row. Otherwise return 404. Never accept a file path or attachment ID from the URL.
+1. Find the app by slug. The version, if given, must match a `versions` row. Otherwise return 404. Never accept a file path, attachment ID or download URL from the request.
 2. Count the download (`_apkx_downloads + 1`) only for a `GET` request that isn't from a bot (the user agent matches `bot|crawl|spider|preview`) and isn't from a user who can edit the app.
-3. Send a `302` to the attachment URL with `Cache-Control: no-store` and `X-Robots-Tag: noindex`.
+3. Send a `302` to the attachment URL (or, for a row without an uploaded file, the row's saved https `url`) with `Cache-Control: no-store` and `X-Robots-Tag: noindex`.
 
 - The file headers are set by `uploads/apk/.htaccess` (written by the theme on activation, Apache):
   ```apache

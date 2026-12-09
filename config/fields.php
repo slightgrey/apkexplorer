@@ -623,7 +623,7 @@ return [
 				'key'       => 'versions',
 				'type'      => 'repeater',
 				'label'     => 'Versions',
-				'help'      => 'One row per release. Row 1 is the latest version. Size and SHA-256 are read from the file.',
+				'help'      => 'One row per release. Row 1 is the latest version. Size and SHA-256 are read from the file, or from GitHub for a release URL (when the app is saved).',
 				'row_title' => 'version',
 				'add_to'    => 'top',
 				'add_label' => 'Add version',
@@ -648,8 +648,14 @@ return [
 					[
 						'key'    => 'file',
 						'type'   => 'file',
-						'label'  => 'APK file',
+						'label'  => 'APK file (upload)',
 						'accept' => 'apk',
+					],
+					[
+						'key'   => 'url',
+						'type'  => 'url',
+						'label' => 'Or download URL',
+						'help'  => 'e.g. a GitHub release asset (…/releases/download/v1.2.0/app.apk). Used when no APK file is chosen; nothing is stored on this site. Must be https.',
 					],
 					[
 						'key'     => 'min_sdk',
