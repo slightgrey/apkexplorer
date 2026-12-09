@@ -80,6 +80,39 @@ final class RemoteApk {
 	}
 
 	/**
+	 * Save one URL's size and SHA-256 that are already known (e.g. from a release listing),
+	 * so the next refresh() keeps them without asking GitHub again.
+	 *
+	 * @param int    $app_id App ID.
+	 * @param string $url    Download URL.
+	 * @param int    $size   Size in bytes.
+	 * @param string $sha    SHA-256 (hex) or ''.
+	 */
+	public static function remember( int $app_id, string $url, int $size, string $sha ): void {
+		if ( ! self::valid( $url ) ) {
+			return;
+		}
+		$saved               = self::saved( $app_id );
+		$saved[ md5( $url ) ] = [
+			'url'     => $url,
+			'size'    => $size,
+			'sha256'  => preg_match( '/^[0-9a-f]{64}$/', $sha ) ? $sha : '',
+			'checked' => time(),
+		];
+		update_post_meta( $app_id, self::META, $saved );
+	}
+
+	/**
+	 * The hex SHA-256 from a GitHub asset digest ("sha256:…"), or ''.
+	 *
+	 * @param string $digest Digest.
+	 */
+	public static function digest_sha( string $digest ): string {
+		$sha = str_starts_with( $digest, 'sha256:' ) ? strtolower( substr( $digest, 7 ) ) : '';
+		return preg_match( '/^[0-9a-f]{64}$/', $sha ) ? $sha : '';
+	}
+
+	/**
 	 * Saved entries of an app.
 	 *
 	 * @param int $app_id App ID.
@@ -132,30 +165,17 @@ final class RemoteApk {
 			return $none;
 		}
 
-		$response = wp_remote_get(
-			'https://api.github.com/' . $endpoint,
-			[
-				'timeout' => self::TIMEOUT,
-				'headers' => [
-					'Accept'               => 'application/vnd.github+json',
-					'X-GitHub-Api-Version' => '2022-11-28',
-					'User-Agent'           => 'apkexplorer',
-				],
-			]
-		);
-		if ( is_wp_error( $response ) || 200 !== wp_remote_retrieve_response_code( $response ) ) {
+		$release = GitHub::api( $endpoint );
+		if ( ! is_array( $release ) ) {
 			return $none;
 		}
-		$release = json_decode( (string) wp_remote_retrieve_body( $response ), true );
 		foreach ( (array) ( $release['assets'] ?? [] ) as $asset ) {
 			if ( ! is_array( $asset ) || ( $asset['name'] ?? '' ) !== $name ) {
 				continue;
 			}
-			$digest = (string) ( $asset['digest'] ?? '' );
-			$sha    = str_starts_with( $digest, 'sha256:' ) ? strtolower( substr( $digest, 7 ) ) : '';
 			return [
 				'size'   => (int) ( $asset['size'] ?? 0 ),
-				'sha256' => preg_match( '/^[0-9a-f]{64}$/', $sha ) ? $sha : '',
+				'sha256' => self::digest_sha( (string) ( $asset['digest'] ?? '' ) ),
 			];
 		}
 		return $none;

@@ -30,6 +30,8 @@ $apkx_sdk_choices = [
 	'34' => 'Android 14 (34)',
 	'35' => 'Android 15 (35)',
 	'36' => 'Android 16 (36)',
+	// Last, so new rows still default to the first choice. The importer uses it when Gradle doesn't say.
+	''   => 'Unknown',
 ];
 
 return [

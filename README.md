@@ -42,7 +42,7 @@ Optional `wp-config.php` constants:
 |---|---|
 | `APKX_UPDATER_DISABLED` | `true` turns update checks off |
 | `APKX_UPDATER_REPO` | `owner/repo` to take releases from (default `slightgrey/apkexplorer`), e.g. for a fork |
-| `APKX_GITHUB_TOKEN` | A GitHub token for the API call, for a higher rate limit or a private fork |
+| `APKX_GITHUB_TOKEN` | A GitHub token for the API calls (theme updates, Fetch From GitHub, release size/SHA-256 lookups), for a higher rate limit or a private fork. A fine-grained token with read-only access to public repositories is enough |
 
 ## Sample content
 
@@ -69,6 +69,30 @@ Run it from the theme folder of a git clone, because the release zip doesn't inc
 To release an update, add a new row at the top of **Versions** with the new APK or download URL and click **Update**. Older versions stay on the app's Downloads tab.
 
 Folder colours are set on **Apps → Folders** (add or edit a folder → **Folder colour**).
+
+### Fetch an app from GitHub
+
+**Apps → Fetch From GitHub** creates an app from any public GitHub repository, including other people's. Enter the repository URL (`https://github.com/owner/repo`), pick a folder and click **Fetch and create draft**. The app is saved as a **draft** and its edit screen opens, so you can check it before you click **Publish**.
+
+| App field | Comes from |
+|---|---|
+| Title, short description | Fastlane / F-Droid metadata (`fastlane/metadata/android/en-US/title.txt`, `short_description.txt`), else the repository name and description |
+| Overview | The README as GitHub renders it (relative links and images point back to GitHub), else fastlane `full_description.txt` |
+| Icon | Fastlane `images/icon.png`, else Android Studio's `ic_launcher-playstore.png`, else the largest `mipmap-*/ic_launcher` PNG/WebP, else an image named `icon` or `logo`. It must be roughly square and at least 96 px. Apps whose launcher icon is only a vector drawing (XML) have no usable image, so the icon stays empty and the generic APK tile shows until you upload one |
+| Banner, screenshots | Fastlane `images/featureGraphic.png`; up to 8 screenshots from fastlane `images/phoneScreenshots/`, else from a `screenshots/` (or `screens/`) folder, in the order the README shows them |
+| Package, Min Android | `applicationId` and `minSdk` in `app/build.gradle(.kts)` when they're written as plain values; otherwise empty or "Unknown" |
+| Features | The repository topics, without generic ones such as `android` or `kotlin` |
+| Versions | The newest 10 releases that have an `.apk` attached (drafts and pre-releases skipped), with their notes, date, size and SHA-256 |
+
+- Versions use download URLs, so APKs are never stored on your site. When a release has several APKs, the theme picks a `universal` build, then one without a CPU type in its name, then `arm64`, then the largest.
+- Images (icon, banner, screenshots) are copied into the Media Library.
+- A repository that is already on the site is refused, with a link to that app.
+
+**Update from GitHub:** every app with a GitHub URL gets a **GitHub** box beside the editor. **Update from GitHub** adds any new releases (from the newest 10) to the top of Versions and changes nothing else, so your edits to the text, images and folders stay. Save your edits before you click it.
+
+GitHub allows 60 API requests an hour without a token. An import uses 4 and an update uses 1. Define `APKX_GITHUB_TOKEN` (see [Updates](#updates)) if you need more.
+
+When you republish someone else's app, follow the project's license and keep the GitHub link, which shows as the app's source.
 
 ## Downloads
 

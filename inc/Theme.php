@@ -48,6 +48,7 @@ final class Theme {
 		if ( is_admin() ) {
 			( new Admin\Menu() )->hooks();
 			( new Admin\AppMetaBox() )->hooks();
+			( new Admin\GitHubImport() )->hooks();
 			( new Admin\TermColor() )->hooks();
 			( new Admin\EnquiryView() )->hooks();
 			( new Admin\EnquiryList() )->hooks();
